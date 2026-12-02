@@ -12,17 +12,32 @@ import { useEffect, useRef, useState } from 'react'
 // =====================================================================
 
 const CARAS = [
-  { valor: 1, emoji: '😞', label: 'Muy mal' },
-  { valor: 2, emoji: '😕', label: 'Mal' },
-  { valor: 3, emoji: '😐', label: 'Normal' },
-  { valor: 4, emoji: '🙂', label: 'Bien' },
-  { valor: 5, emoji: '😄', label: 'Muy bien' },
+  { valor: 1, emoji: '😔', label: 'Baja' },
+  { valor: 2, emoji: '😐', label: 'Normal' },
+  { valor: 3, emoji: '🙂', label: 'Bien' },
+  { valor: 4, emoji: '😊', label: 'Muy bien' },
+  { valor: 5, emoji: '🤩', label: 'Genial' },
 ] as const
 
+// Cada controle tem o SEU vocabulário: "alta" serve para energia e não
+// para sono, e um "80%" solto não diz nada a quem está registrando como
+// dormiu. Cinco faixas de 20, da pior para a melhor.
 const CONTROLES = [
-  { campo: 'energia', label: 'Energía' },
-  { campo: 'enfoque', label: 'Enfoque' },
-  { campo: 'sueno', label: 'Calidad del sueño' },
+  {
+    campo: 'energia',
+    label: 'Energía',
+    escala: ['Muy baja', 'Baja', 'Normal', 'Alta', 'Muy alta'],
+  },
+  {
+    campo: 'enfoque',
+    label: 'Enfoque',
+    escala: ['Disperso', 'Flojo', 'Normal', 'Bueno', 'Excelente'],
+  },
+  {
+    campo: 'sueno',
+    label: 'Calidad del sueño',
+    escala: ['Muy malo', 'Ligero', 'Normal', 'Profundo', 'Reparador'],
+  },
 ] as const
 
 type Campo = (typeof CONTROLES)[number]['campo']
@@ -99,7 +114,7 @@ export function SeguimientoForm({ inicial }: { inicial: ValoresSeguimiento }) {
                 aria-pressed={escolhida}
                 aria-label={c.label}
                 className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-3 transition active:scale-95 ${
-                  escolhida ? 'bg-honey-100 ring-2 ring-honey-400' : 'bg-white shadow-card'
+                  escolhida ? 'bg-honey-100 ring-2 ring-inset ring-honey-400' : 'bg-white shadow-card'
                 }`}
               >
                 <span className="text-3xl leading-none">{c.emoji}</span>
@@ -117,11 +132,12 @@ export function SeguimientoForm({ inicial }: { inicial: ValoresSeguimiento }) {
       </fieldset>
 
       <section className="space-y-5">
-        {CONTROLES.map(({ campo, label }) => (
+        {CONTROLES.map(({ campo, label, escala }) => (
           <Control
             key={campo}
             campo={campo}
             label={label}
+            escala={escala}
             valor={valores[campo]}
             onChange={(v) => agendar({ [campo]: v } as Partial<ValoresSeguimiento>)}
           />
@@ -148,11 +164,13 @@ export function SeguimientoForm({ inicial }: { inicial: ValoresSeguimiento }) {
 function Control({
   campo,
   label,
+  escala,
   valor,
   onChange,
 }: {
   campo: Campo
   label: string
+  escala: readonly string[]
   valor: number | null
   onChange: (v: number) => void
 }) {
@@ -160,14 +178,18 @@ function Control({
   const atual = valor ?? 50
   const id = `control-${campo}`
 
+  // 0–19 → 0, 20–39 → 1 … 100 → 4. O Math.min segura o 100 na última
+  // faixa, que senão cairia num índice que não existe.
+  const faixa = escala[Math.min(escala.length - 1, Math.floor((atual / 100) * escala.length))]
+
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between">
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-[15px] font-semibold text-ink-900">
           {label}
         </label>
-        <span className="font-serif text-lg font-bold text-honey-700">
-          {valor === null ? '—' : `${atual}%`}
+        <span className="text-[15px] font-bold text-honey-700">
+          {valor === null ? 'Sin registrar' : faixa}
         </span>
       </div>
       <input
@@ -178,6 +200,7 @@ function Control({
         step={5}
         value={atual}
         onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuetext={valor === null ? 'Sin registrar' : faixa}
         className="h-2 w-full cursor-pointer appearance-none rounded-full bg-cream-200 accent-honey-500"
         style={{
           background: `linear-gradient(to right, #E9A82A ${atual}%, #F5E6D3 ${atual}%)`,

@@ -53,7 +53,7 @@ export function ListaEjercicios({
   return (
     <div className="space-y-7">
       {/* Filtros */}
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
         {[{ slug: 'todos' as const, label: 'Todos' }, ...CATEGORIAS].map((c) => {
           const ativo = filtro === c.slug
           return (
@@ -62,7 +62,7 @@ export function ListaEjercicios({
               type="button"
               onClick={() => setFiltro(c.slug as CategoriaSlug | 'todos')}
               aria-pressed={ativo}
-              className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-95 ${
+              className={`shrink-0 rounded-full px-3.5 py-2.5 text-[13px] font-bold transition active:scale-95 ${
                 ativo
                   ? 'bg-forest-600 text-white'
                   : 'border-2 border-cream-300 bg-white text-ink-700'

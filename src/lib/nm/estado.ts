@@ -53,6 +53,8 @@ export interface RegistroDia {
   enfoque: number | null
   sueno: number | null
   tareas: string[]
+  /** slug da tarefa → hora local "HH:MM" em que foi marcada. */
+  horas: Record<string, string>
   nota: string | null
 }
 
@@ -70,6 +72,8 @@ export interface EstadoNM {
   tareasDeHoy: Tarefa[]
   /** Slugs das tarefas que ela já marcou hoje. */
   hechasHoy: string[]
+  /** Hora "HH:MM" de cada tarefa marcada hoje. */
+  horasHoy: Record<string, string>
   /** 0..100 — avanço do protocolo inteiro, por tarefas. */
   progreso: number
   frasco: EstadoFrasco
@@ -127,7 +131,7 @@ export const getRegistros = cache(async (userId: string): Promise<RegistroDia[]>
   const supabase = createClient()
   const { data, error } = await supabase
     .from('nm_dia')
-    .select('fecha, animo, energia, enfoque, sueno, tareas, nota')
+    .select('fecha, animo, energia, enfoque, sueno, tareas, horas, nota')
     .eq('user_id', userId)
     .order('fecha', { ascending: false })
 
@@ -142,6 +146,7 @@ export const getRegistros = cache(async (userId: string): Promise<RegistroDia[]>
     enfoque: r.enfoque as number | null,
     sueno: r.sueno as number | null,
     tareas: (r.tareas as string[] | null) ?? [],
+    horas: (r.horas as Record<string, string> | null) ?? {},
     nota: r.nota as string | null,
   }))
 })
@@ -190,7 +195,9 @@ export const getEstadoNM = cache(async (userId: string): Promise<EstadoNM> => {
 
   const [registros, frasco] = await Promise.all([getRegistros(userId), getFrasco(userId, hoy)])
 
-  const hechasHoy = registros.find((r) => r.fecha === hoy)?.tareas ?? []
+  const registroHoy = registros.find((r) => r.fecha === hoy)
+  const hechasHoy = registroHoy?.tareas ?? []
+  const horasHoy = registroHoy?.horas ?? {}
 
   // Avanço por tarefas, não por dias: marcar 2 de 4 num dia vale metade
   // de um dia. O denominador é o protocolo inteiro, sempre 21 dias × 4.
@@ -207,6 +214,7 @@ export const getEstadoNM = cache(async (userId: string): Promise<EstadoNM> => {
     fase: faseDoDia(dia),
     tareasDeHoy: rotinaDoDia(dia),
     hechasHoy,
+    horasHoy,
     progreso,
     frasco,
   }

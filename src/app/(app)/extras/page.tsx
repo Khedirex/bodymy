@@ -58,7 +58,7 @@ export default async function ExtrasPage() {
           href={BONO.href}
           className="relative block overflow-hidden rounded-3xl bg-honey-300 p-5 shadow-lift transition active:scale-[0.99]"
         >
-          <div className="relative z-10 max-w-[62%]">
+          <div className="relative z-10 max-w-[60%]">
             <span className="inline-block rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-honey-700">
               {BONO.etiqueta}
             </span>
@@ -69,8 +69,10 @@ export default async function ExtrasPage() {
             <span className="btn-forest mt-4 inline-flex px-5 py-3 text-sm">{BONO.cta}</span>
           </div>
 
-          <div className="pointer-events-none absolute -bottom-6 -right-4 opacity-95">
-            <FrascoArte tamanho={150} />
+          {/* O frasco é decoração: fica inteiro dentro do cartão e atrás
+              do texto, em vez de sangrar pela borda e aparecer cortado. */}
+          <div className="pointer-events-none absolute bottom-0 right-2">
+            <FrascoArte tamanho={112} />
           </div>
         </Link>
 

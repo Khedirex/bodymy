@@ -6,7 +6,12 @@ import { DropIcon, BrainIcon, WaterIcon, MoonIcon, CheckIcon } from '@/component
 
 const ICONES = { drop: DropIcon, brain: BrainIcon, water: WaterIcon, moon: MoonIcon } as const
 
-// A rotina de hoje, marcável.
+// A rotina de hoje, marcável, em duas apresentações:
+//
+//  'momentos'  — agrupada por hora do dia, com ícone. É a do Protocolo,
+//                onde ela vem para saber O QUE fazer.
+//  'checklist' — lista compacta com a hora em que marcou. É a do
+//                Seguimiento, onde ela vem para registrar o que JÁ fez.
 //
 // useOptimistic: o check aparece no toque, antes da resposta do servidor.
 // Se o POST falhar, o React desfaz sozinho ao fim da transição e a tela
@@ -14,14 +19,19 @@ const ICONES = { drop: DropIcon, brain: BrainIcon, water: WaterIcon, moon: MoonI
 export function RutinaDiaria({
   tareas,
   hechas,
+  horas = {},
+  variante = 'momentos',
   readOnly = false,
 }: {
   tareas: Tarefa[]
   hechas: string[]
+  horas?: Record<string, string>
+  variante?: 'momentos' | 'checklist'
   /** Dias que não são hoje só mostram; não dá para marcar no passado. */
   readOnly?: boolean
 }) {
   const [erro, setErro] = useState<string | null>(null)
+  const [horasVistas, setHorasVistas] = useState(horas)
   const [, startTransition] = useTransition()
   const [otim, aplicar] = useOptimistic(hechas, (atual: string[], slug: string) =>
     atual.includes(slug) ? atual.filter((s) => s !== slug) : [...atual, slug],
@@ -39,11 +49,72 @@ export function RutinaDiaria({
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ slug, hecha: marcando }),
         })
-        if (!res.ok) setErro('No pudimos guardar. Intenta de nuevo.')
+        if (!res.ok) {
+          setErro('No pudimos guardar. Intenta de nuevo.')
+          return
+        }
+        // A hora vem do servidor: só ele sabe em que minuto gravou.
+        const { horas: novas } = (await res.json()) as { horas?: Record<string, string> }
+        if (novas) setHorasVistas(novas)
       } catch {
         setErro('Sin conexión. Intenta de nuevo.')
       }
     })
+  }
+
+  const aviso = erro && (
+    <p role="alert" className="text-sm font-medium text-honey-700">
+      {erro}
+    </p>
+  )
+
+  if (variante === 'checklist') {
+    return (
+      <div className="card space-y-1">
+        {aviso}
+        <ul>
+          {tareas.map((t, i) => {
+            const feita = otim.includes(t.slug)
+            return (
+              <li key={t.slug} className={i > 0 ? 'border-t border-cream-200' : undefined}>
+                <button
+                  type="button"
+                  onClick={() => alternar(t.slug)}
+                  disabled={readOnly}
+                  aria-pressed={feita}
+                  className="flex w-full items-center gap-3 py-3 text-left transition active:scale-[0.99] disabled:active:scale-100"
+                >
+                  <span
+                    aria-hidden
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 ${
+                      feita
+                        ? 'border-forest-500 bg-forest-500 text-white'
+                        : 'border-cream-300 bg-white'
+                    }`}
+                  >
+                    {feita && <CheckIcon width={15} height={15} />}
+                  </span>
+
+                  <span
+                    className={`min-w-0 flex-1 text-[15px] leading-snug ${
+                      feita ? 'text-ink-500 line-through' : 'text-ink-900'
+                    }`}
+                  >
+                    {t.titulo}
+                  </span>
+
+                  {feita && horasVistas[t.slug] && (
+                    <span className="shrink-0 text-[13px] font-semibold tabular-nums text-ink-500">
+                      {horasVistas[t.slug]}
+                    </span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    )
   }
 
   // Agrupa por momento do dia, na ordem da rotina.
@@ -54,11 +125,7 @@ export function RutinaDiaria({
 
   return (
     <div className="space-y-5">
-      {erro && (
-        <p role="alert" className="text-sm font-medium text-honey-700">
-          {erro}
-        </p>
-      )}
+      {aviso}
 
       {grupos.map(({ momento, itens }) => (
         <section key={momento.slug}>

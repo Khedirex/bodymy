@@ -162,11 +162,17 @@ export const JarIcon = (p: IconProps) => (
   </svg>
 )
 
+// Cérebro: dois hemisférios fechados com um sulco em cada lado.
+//
+// O desenho anterior era um traço vertical entre dois arcos abertos, que
+// no tamanho de 22px do app virava "(|)" — não lia como cérebro. Aqui os
+// hemisférios são contornos fechados, e o sulco interno dá a textura que
+// faz a forma ser reconhecida de longe.
 export const BrainIcon = (p: IconProps) => (
   <svg {...base(p)}>
-    <path d="M12 5v14" />
-    <path d="M9 5a2.5 2.5 0 0 0-2.5 2.5A2.5 2.5 0 0 0 5 10a2.5 2.5 0 0 0 1 2 2.5 2.5 0 0 0-.5 1.5A2.5 2.5 0 0 0 8 16a2 2 0 0 0 1 1.7" />
-    <path d="M15 5a2.5 2.5 0 0 1 2.5 2.5A2.5 2.5 0 0 1 19 10a2.5 2.5 0 0 1-1 2 2.5 2.5 0 0 1 .5 1.5A2.5 2.5 0 0 1 16 16a2 2 0 0 1-1 1.7" />
+    <path d="M11.5 4.5a3 3 0 0 0-5.1 1.6A2.8 2.8 0 0 0 4 8.8a2.8 2.8 0 0 0 1 2.1 2.9 2.9 0 0 0-.6 1.8 2.9 2.9 0 0 0 2 2.7 2.7 2.7 0 0 0 2.7 3.1c1 0 1.9-.5 2.4-1.3z" />
+    <path d="M12.5 4.5a3 3 0 0 1 5.1 1.6A2.8 2.8 0 0 1 20 8.8a2.8 2.8 0 0 1-1 2.1 2.9 2.9 0 0 1 .6 1.8 2.9 2.9 0 0 1-2 2.7 2.7 2.7 0 0 1-2.7 3.1c-1 0-1.9-.5-2.4-1.3z" />
+    <path d="M9.2 8.2c.9.2 1.5.9 1.6 1.8M14.8 8.2c-.9.2-1.5.9-1.6 1.8" />
   </svg>
 )
 

@@ -21,7 +21,8 @@ import {
   MoonIcon,
   CalendarIcon,
   FlameIcon,
-  CheckIcon,
+  ClipboardIcon,
+  LockIcon,
 } from '@/components/ui/icons'
 
 export const dynamic = 'force-dynamic'
@@ -53,42 +54,72 @@ export default async function ProgresoPage() {
   const porFecha = new Map(registros.map((r) => [r.fecha, r]))
   const diasPassados = Math.min(estado.diaReal, NM_TOTAL_DIAS)
   const pontos: PontoClaridad[] = Array.from({ length: diasPassados }, (_, i) => {
-    const fecha = addDaysISO(estado.inicioEm, i)
-    const r = porFecha.get(fecha)
-    return { fecha, valor: r ? indiceClaridad(r) : null }
+    const r = porFecha.get(addDaysISO(estado.inicioEm, i))
+    return { dia: i + 1, valor: r ? indiceClaridad(r) : null }
   })
 
   const logros = logrosDe(numeros)
   const conquistados = logros.filter((l) => l.conquistado).length
 
   const TILES = [
-    { label: 'días registrados', valor: numeros.diasRegistrados, Icon: CheckIcon },
-    { label: 'racha actual', valor: numeros.racha, Icon: FlameIcon },
-    { label: 'ejercicios', valor: numeros.ejerciciosHechos, Icon: BrainIcon },
-    { label: 'frascos', valor: numeros.frascosPreparados, Icon: JarIcon },
+    {
+      label: 'Días completados',
+      valor: `${numeros.diasRegistrados}/${NM_TOTAL_DIAS}`,
+      Icon: ClipboardIcon,
+      tom: 'honey' as const,
+    },
+    {
+      label: 'Días de racha',
+      valor: String(numeros.racha),
+      Icon: FlameIcon,
+      tom: 'forest' as const,
+    },
+    {
+      label: 'Frascos preparados',
+      valor: String(numeros.frascosPreparados),
+      Icon: JarIcon,
+      tom: 'honey' as const,
+    },
+    {
+      label: 'Ejercicios hechos',
+      valor: String(numeros.ejerciciosHechos),
+      Icon: BrainIcon,
+      tom: 'forest' as const,
+    },
   ]
 
   return (
     <div>
       <PageHeader titulo="Mi progreso" />
 
-      <div className="space-y-7 px-4 pb-4">
+      <div className="space-y-6 px-4 pb-4">
         <section className="card">
-          <h2 className="section-title mb-1">Índice de claridad mental</h2>
-          <p className="mb-3 text-[13px] text-ink-500">
-            El promedio de tu energía, enfoque y calidad del sueño.
-          </p>
-          <GraficoClaridad pontos={pontos} />
+          <h2 className="text-[15px] font-semibold text-ink-700">Índice de claridad mental</h2>
+          <div className="mt-1">
+            <GraficoClaridad pontos={pontos} totalDias={NM_TOTAL_DIAS} />
+          </div>
         </section>
 
         <section className="grid grid-cols-2 gap-3">
-          {TILES.map(({ label, valor, Icon }) => (
-            <div key={label} className="card text-center">
-              <span className="mx-auto mb-1.5 flex h-10 w-10 items-center justify-center rounded-2xl bg-honey-50 text-honey-600">
-                <Icon width={20} height={20} />
+          {TILES.map(({ label, valor, Icon, tom }) => (
+            <div key={label} className="card flex items-center gap-3 py-4">
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                  tom === 'honey'
+                    ? 'bg-honey-50 text-honey-600'
+                    : 'bg-forest-50 text-forest-600'
+                }`}
+              >
+                <Icon width={21} height={21} />
               </span>
-              <p className="font-serif text-3xl font-bold text-ink-900">{valor}</p>
-              <p className="text-xs font-semibold text-ink-500">{label}</p>
+              <span className="min-w-0">
+                <span className="block font-serif text-2xl font-bold leading-tight text-ink-900">
+                  {valor}
+                </span>
+                <span className="block text-[12px] font-semibold leading-tight text-ink-500">
+                  {label}
+                </span>
+              </span>
             </div>
           ))}
         </section>
@@ -101,59 +132,56 @@ export default async function ProgresoPage() {
             </span>
           </div>
 
-          <ul className="space-y-2">
+          {/* Grade de selos, não lista: o que a aluna quer aqui é ver de
+              relance quantos já tem e qual é o próximo. A descrição vai no
+              title/aria, para não transformar a grade em parede de texto. */}
+          <ul className="grid grid-cols-4 gap-3">
             {logros.map((l) => {
               const Icon = ICONES_LOGRO[l.icone]
+              const pct = Math.round(l.progreso * 100)
               return (
-                <li
-                  key={l.slug}
-                  className={`flex items-center gap-3 rounded-2xl p-4 shadow-card ${
-                    l.conquistado ? 'bg-white' : 'bg-cream-100'
-                  }`}
-                >
+                <li key={l.slug} className="flex flex-col items-center gap-1.5 text-center">
                   <span
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                    title={l.descripcion}
+                    aria-label={
                       l.conquistado
-                        ? 'bg-honey-400 text-ink-900'
-                        : 'bg-cream-200 text-ink-500'
+                        ? `${l.titulo}: conquistado. ${l.descripcion}`
+                        : `${l.titulo}: ${pct} por ciento. ${l.descripcion}`
+                    }
+                    className={`relative flex h-[58px] w-full items-center justify-center rounded-2xl ${
+                      l.conquistado
+                        ? 'bg-honey-100 text-honey-600'
+                        : 'bg-cream-200 text-ink-500/60'
                     }`}
                   >
-                    <Icon width={22} height={22} />
+                    {l.conquistado ? (
+                      <Icon width={26} height={26} />
+                    ) : (
+                      <LockIcon width={20} height={20} />
+                    )}
+
+                    {/* Quem está perto ganha um anel de avanço no pé do
+                        selo: é o que responde "qual é o próximo?". */}
+                    {!l.conquistado && pct > 0 && (
+                      <span
+                        className="absolute inset-x-2 bottom-1.5 h-1 overflow-hidden rounded-full bg-cream-300"
+                        aria-hidden
+                      >
+                        <span
+                          className="block h-full rounded-full bg-honey-400"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </span>
+                    )}
                   </span>
 
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={`text-[15px] font-semibold leading-snug ${
-                        l.conquistado ? 'text-ink-900' : 'text-ink-700'
-                      }`}
-                    >
-                      {l.titulo}
-                    </p>
-                    <p className="mt-0.5 text-[13px] leading-snug text-ink-500">
-                      {l.descripcion}
-                    </p>
-
-                    {/* Barrinha só nos que faltam: no conquistado ela seria
-                        sempre 100% e viraria enfeite. */}
-                    {!l.conquistado && (
-                      <div
-                        className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream-300"
-                        role="img"
-                        aria-label={`${Math.round(l.progreso * 100)} por ciento`}
-                      >
-                        <div
-                          className="h-full rounded-full bg-honey-400"
-                          style={{ width: `${Math.round(l.progreso * 100)}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {l.conquistado && (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest-500 text-white">
-                      <CheckIcon width={15} height={15} />
-                    </span>
-                  )}
+                  <span
+                    className={`text-[11px] font-semibold leading-tight ${
+                      l.conquistado ? 'text-ink-800' : 'text-ink-500'
+                    }`}
+                  >
+                    {l.titulo}
+                  </span>
                 </li>
               )
             })}

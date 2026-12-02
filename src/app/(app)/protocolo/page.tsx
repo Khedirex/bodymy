@@ -6,7 +6,8 @@ import { FASES, NM_TOTAL_DIAS, NM_MINUTOS_DIA } from '@/lib/nm/protocolo'
 import { PageHeader } from '@/components/nm/PageHeader'
 import { RutinaDiaria } from '@/components/nm/RutinaDiaria'
 import { SinAcceso } from '@/components/nm/SinAcceso'
-import { CheckIcon, ClockIcon, JarIcon } from '@/components/ui/icons'
+import { FrascoArte } from '@/components/nm/FrascoArte'
+import { CheckIcon, JarIcon } from '@/components/ui/icons'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Mi protocolo — Neuro Miel' }
@@ -25,9 +26,23 @@ export default async function ProtocoloPage() {
       <PageHeader titulo="Mi protocolo" />
 
       <div className="space-y-7 px-4 pb-4">
+        {/* Capa do protocolo: o que ela comprou, em uma linha. */}
+        <section className="flex items-center gap-3">
+          <span className="shrink-0">
+            <FrascoArte tamanho={64} />
+          </span>
+          <span className="min-w-0">
+            <h1 className="font-serif text-2xl font-bold leading-tight text-ink-900">
+              Protocolo Neuro&nbsp;Miel
+            </h1>
+            <p className="mt-0.5 text-[13px] font-medium text-ink-500">
+              {NM_TOTAL_DIAS} días · {FASES.length} fases · {NM_MINUTOS_DIA} min al día
+            </p>
+          </span>
+        </section>
+
         {/* As três fases, com a atual destacada. */}
         <section>
-          <h2 className="section-title mb-3">Las 3 fases</h2>
           <ol className="space-y-3">
             {FASES.map((f) => {
               const passada = estado.diaReal > f.diaFim
@@ -51,24 +66,40 @@ export default async function ProtocoloPage() {
                     {passada ? <CheckIcon width={20} height={20} /> : f.numero}
                   </span>
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3
+                        className={`font-serif text-lg font-bold leading-tight ${
+                          atual ? 'text-white' : 'text-ink-900'
+                        }`}
+                      >
+                        Fase {f.numero} · {f.nome}
+                      </h3>
+
+                      {/* O selo diz em que pé está a fase sem obrigar a
+                          comparar o número do dia com o intervalo. */}
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                          atual
+                            ? 'bg-honey-400 text-ink-900'
+                            : passada
+                              ? 'bg-forest-100 text-forest-700'
+                              : 'bg-cream-200 text-ink-500'
+                        }`}
+                      >
+                        {atual ? 'En curso' : passada ? 'Completada' : 'Próximamente'}
+                      </span>
+                    </div>
+
                     <p
                       className={`text-[11px] font-bold uppercase tracking-wider ${
                         atual ? 'text-honey-200' : 'text-ink-500'
                       }`}
                     >
-                      Día {f.diaInicio} – {f.diaFim}
-                      {atual && ' · ahora'}
+                      Días {f.diaInicio}–{f.diaFim}
                     </p>
-                    <h3
-                      className={`font-serif text-lg font-bold ${
-                        atual ? 'text-white' : 'text-ink-900'
-                      }`}
-                    >
-                      {f.nome}
-                    </h3>
                     <p
-                      className={`mt-0.5 text-sm leading-snug ${
+                      className={`mt-1 text-sm leading-snug ${
                         atual ? 'text-forest-100' : 'text-ink-700'
                       }`}
                     >
@@ -84,23 +115,19 @@ export default async function ProtocoloPage() {
         {/* A rotina de hoje. */}
         <section>
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="section-title">Rutina diaria</h2>
+            <h2 className="section-title">
+              Rutina diaria{!estado.terminado && ` · Día ${estado.dia}`}
+            </h2>
             <span className="text-sm font-bold text-honey-700">
               {hechas} de {total} listos
             </span>
           </div>
 
-          <div className="mb-4 flex flex-wrap gap-2">
-            <span className="chip">
-              <ClockIcon width={15} height={15} />
-              {NM_MINUTOS_DIA} min al día
-            </span>
-            <span className="chip">
-              {estado.terminado ? 'Protocolo completo' : `Día ${estado.dia} de ${NM_TOTAL_DIAS}`}
-            </span>
-          </div>
-
-          <RutinaDiaria tareas={estado.tareasDeHoy} hechas={estado.hechasHoy} />
+          <RutinaDiaria
+            tareas={estado.tareasDeHoy}
+            hechas={estado.hechasHoy}
+            horas={estado.horasHoy}
+          />
         </section>
 
         {/* O aviso do frasco só aparece quando é hora: um lembrete fixo

@@ -32,8 +32,10 @@ export function PageHeader({
         <span className="flex-1" />
       )}
 
-      {/* Espaço reservado mesmo sem ação: sem ele o título sai do centro. */}
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center">{acao}</div>
+      {/* Espaço reservado mesmo sem ação: sem ele o título sai do centro.
+          min-w em vez de largura fixa — um chip como "10 min" precisa de
+          mais que 44px e quebrava em duas linhas dentro do quadrado. */}
+      <div className="flex h-11 min-w-[2.75rem] shrink-0 items-center justify-end">{acao}</div>
     </header>
   )
 }

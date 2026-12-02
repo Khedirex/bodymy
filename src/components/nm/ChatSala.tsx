@@ -151,6 +151,7 @@ function Burbuja({ mensagem: m }: { mensagem: Mensagem }) {
   const hora = new Date(m.createdAt).toLocaleTimeString('es-MX', {
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   })
 
   return (
