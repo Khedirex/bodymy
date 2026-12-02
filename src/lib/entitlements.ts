@@ -30,19 +30,64 @@ export async function userHasEntitlement(
 }
 
 /**
- * Retorna o conjunto de product_ids que o usuário tem ativos.
- * Útil para pintar estados de cadeado em listas (vitrine).
+ * É o dono/equipe? Lido de profiles.is_admin.
+ *
+ * Memorizado por requisição porque a checagem de acesso roda várias vezes
+ * no mesmo carregamento (Home, navegação, guard de rota). A chave é só o
+ * userId: createClient() devolve uma instância nova a cada chamada, e com
+ * ela na assinatura o cache nunca acertaria — a mesma armadilha descrita
+ * em idsAtivosDoUsuario, logo abaixo.
+ *
+ * Em caso de erro devolve false: um problema de leitura não pode ABRIR
+ * acesso. Falhar fechado é o único jeito seguro de errar aqui.
  */
-// Memorizado por REQUISIÇÃO e por usuário: esta leitura se repetia em
-// getCircuitoPrograma e getEsteira no mesmo carregamento de página.
-//
-// A chave é APENAS o userId. O client não pode entrar na chave porque
-// createClient() devolve uma instância nova a cada chamada — com ele na
-// assinatura, o cache nunca acertaria. Por isso o client é criado aqui
-// dentro; os dois chamadores passavam um client autenticado, e a RLS de
-// entitlements já restringe ao dono, então o resultado é o mesmo.
+const ehDono = cache(async (userId: string): Promise<boolean> => {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (error) {
+    captureException(new Error(`[entitlements.ehDono] ${error.message}`), { code: error.code, userId })
+    return false
+  }
+  return data?.is_admin === true
+})
+
+/**
+ * O conjunto de product_ids que o usuário tem ativos.
+ *
+ * Memorizado por REQUISIÇÃO e por usuário: a checagem de acesso se repete
+ * em vários pontos do mesmo carregamento de página.
+ *
+ * A chave é APENAS o userId. O client não pode entrar na chave porque
+ * createClient() devolve uma instância nova a cada chamada — com ele na
+ * assinatura, o cache nunca acertaria. Por isso o client é criado aqui
+ * dentro; os chamadores passavam um client autenticado, e a RLS de
+ * entitlements já restringe ao dono, então o resultado é o mesmo.
+ */
 const idsAtivosDoUsuario = cache(async (userId: string): Promise<Set<string>> => {
   const supabase = createClient()
+
+  // O dono do produto vê tudo, inclusive o que ainda não existia quando
+  // o acesso dele foi concedido.
+  //
+  // Conceder entitlement a cada produto resolveria HOJE e quebraria no
+  // próximo produto criado: ninguém lembra de voltar aqui e conceder de
+  // novo, e a falha aparece como "o app diz que não tenho acesso" no pior
+  // momento. A regra vale mais que a lista.
+  //
+  // A chave é `profiles.is_admin`, que já é o que guarda o /admin — e não
+  // um e-mail escrito no código: e-mail é dado pessoal, muda de dono, e
+  // versioná-lo no repositório é espalhá-lo para sempre.
+  if (await ehDono(userId)) {
+    const admin = createAdminClient()
+    const { data: todos } = await admin.from('products').select('id')
+    return new Set((todos ?? []).map((p) => p.id as string))
+  }
+
   const { data, error } = await supabase
     .from('entitlements')
     .select('product_id')
