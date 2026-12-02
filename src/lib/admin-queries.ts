@@ -48,7 +48,24 @@ export async function getAdminOverview() {
         .limit(50),
     ])
 
+  // O elo entre a venda e o acesso. Sem hotmart_product_id, o webhook não
+  // encontra o produto, devolve 500 e a compra fica sem liberar nada — foi
+  // exatamente assim que uma venda ficou enterrada antes. Melhor a falha
+  // aparecer aqui, grande, do que numa reclamação.
+  const { data: nm } = await admin
+    .from('products')
+    .select('id, nome, hotmart_product_id')
+    .eq('slug', 'neuro-miel')
+    .maybeSingle()
+
   return {
+    produtoPrincipal: nm
+      ? {
+          id: nm.id as string,
+          nome: nm.nome as string,
+          hotmartId: (nm.hotmart_product_id as string | null) ?? null,
+        }
+      : null,
     totalAlunas: totalAlunas ?? 0,
     acessosHoje: acessosHoje ?? 0,
     acessosSemana: acessosSemana ?? 0,

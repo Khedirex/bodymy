@@ -29,6 +29,31 @@ export default async function AdminOverview() {
 
   return (
     <div className="space-y-6">
+      {o.produtoPrincipal && !o.produtoPrincipal.hotmartId && (
+        <div className="rounded-lg border-2 border-red-300 bg-red-50 p-4">
+          <p className="font-bold text-red-800">
+            Neuro Miel no está conectado a Hotmart
+          </p>
+          <p className="mt-1 text-sm text-red-700">
+            El producto no tiene <code>hotmart_product_id</code>. Mientras falte,
+            cada compra responde error al webhook y <strong>nadie recibe acceso</strong>
+            {' '}(Hotmart reintenta sola en cuanto lo completes, así que no se
+            pierde ninguna venta ya hecha).
+          </p>
+          <p className="mt-2 text-sm text-red-700">
+            Es el <strong>ID numérico</strong> del producto en Hotmart (el campo{' '}
+            <code>data.product.id</code> del webhook), no el código del enlace{' '}
+            <code>pay.hotmart.com/…</code>.
+          </p>
+          <Link
+            href={`/admin/produtos/${o.produtoPrincipal.id}`}
+            className="mt-3 inline-block rounded-md bg-red-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-800"
+          >
+            Completar ahora →
+          </Link>
+        </div>
+      )}
+
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-slate-900">Visión general</h1>
         <Link
