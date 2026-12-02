@@ -11,14 +11,14 @@ export function InstallInstructions() {
   if (instalado) {
     return (
       <div className="rounded-2xl bg-sage-100 px-4 py-3 text-sm font-medium text-sage-600">
-        ✓ BodyMy ya está en tu pantalla de inicio. ¡Disfruta!
+        ✓ Neuro Miel ya está en tu pantalla de inicio. ¡Disfruta!
       </div>
     )
   }
 
   if (plataforma === 'ios') {
     return (
-      <div className="rounded-2xl bg-mist-100 p-4">
+      <div className="rounded-2xl bg-cream-100 p-4">
         <p className="mb-2 font-semibold text-ink-900">Agrégalo a la pantalla de tu iPhone</p>
         <ol className="space-y-1.5 text-sm text-ink-700">
           <li>1. Toca el botón <strong>Compartir</strong> (el cuadradito con la flecha ↑) en la barra de Safari.</li>
@@ -31,7 +31,7 @@ export function InstallInstructions() {
 
   if (plataforma === 'android') {
     return (
-      <div className="rounded-2xl bg-mist-100 p-4">
+      <div className="rounded-2xl bg-cream-100 p-4">
         <p className="mb-2 font-semibold text-ink-900">Agrégalo a la pantalla de tu celular</p>
         {podeInstalarNativo ? (
           <button
@@ -39,7 +39,7 @@ export function InstallInstructions() {
             className="btn-primary w-full"
             onClick={() => promptInstall()}
           >
-            Instalar BodyMy
+            Instalar Neuro Miel
           </button>
         ) : (
           <ol className="space-y-1.5 text-sm text-ink-700">
@@ -53,8 +53,8 @@ export function InstallInstructions() {
   }
 
   return (
-    <div className="rounded-2xl bg-mist-100 p-4 text-sm text-ink-700">
-      Abre BodyMy en el navegador de tu celular y usa la opción{' '}
+    <div className="rounded-2xl bg-cream-100 p-4 text-sm text-ink-700">
+      Abre Neuro Miel en el navegador de tu celular y usa la opción{' '}
       <strong>Agregar a la pantalla de inicio</strong> para instalarlo como aplicación.
     </div>
   )

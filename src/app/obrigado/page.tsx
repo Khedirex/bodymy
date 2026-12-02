@@ -1,18 +1,16 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { MODULOS } from '@/lib/modulos'
-import { BIBLIOTECAS } from '@/lib/bibliotecas'
-import { CIRCUITO_PRODUCT_SLUGS } from '@/lib/training'
+import { NM_PRODUCT_SLUG } from '@/lib/nm/estado'
 import { ObrigadoView } from './ObrigadoView'
 import { SUPORTE_EMAIL, emailDosParams } from './params'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Bienvenida a BodyMy 🤍' }
+export const metadata = { title: 'Bienvenida a Neuro Miel 🍯' }
 
 // Página pública pós-compra. Aceita ?email= e ?produto=<slug>.
 //
-// O `produto` importa agora que o app vende vários: sem ele, quem comprava o
-// Ritual Noche Perfecta via "Tu acceso a Protocolo Descompresión Articular",
-// porque o nome era buscado sempre pelo slug do circuito.
+// Sem slug cai no Neuro Miel, que é o produto do app: um link de checkout
+// antigo, sem o parâmetro, continua levando a uma página coerente em vez de
+// "tu programa" genérico.
 export default async function ObrigadoPage({
   searchParams,
 }: {
@@ -21,48 +19,37 @@ export default async function ObrigadoPage({
   const email = emailDosParams(searchParams)
 
   const bruto = searchParams.produto ?? searchParams.product
-  const slug = (Array.isArray(bruto) ? bruto[0] : bruto)?.trim().toLowerCase() || null
+  const slug = (Array.isArray(bruto) ? bruto[0] : bruto)?.trim().toLowerCase() || NM_PRODUCT_SLUG
 
-  let produtoNome = 'tu programa BodyMy'
+  let produtoNome = 'Neuro Miel'
   try {
     const admin = createAdminClient()
-    // Com slug: o produto comprado. Sem slug: cai no protocolo principal,
-    // que é o comportamento de antes (links antigos seguem funcionando).
-    const q = admin.from('products').select('nome')
-    const { data } = slug
-      ? await q.eq('slug', slug).limit(1).maybeSingle()
-      : await q.in('slug', CIRCUITO_PRODUCT_SLUGS).limit(1).maybeSingle()
+    // Sem filtro por `ativo`: o campo diz se está à venda, e aqui a compra
+    // já aconteceu.
+    const { data } = await admin
+      .from('products')
+      .select('nome')
+      .eq('slug', slug)
+      .limit(1)
+      .maybeSingle()
     if (data?.nome) produtoNome = data.nome as string
   } catch {
     /* mantém o fallback */
   }
 
-  // O módulo que a compra abre, lido do registro: a página de obrigado não
-  // conhece produto por nome, e um produto novo não precisa de mudança aqui.
-  const modulo = slug ? MODULOS.find((m) => m.productSlugs.includes(slug)) : undefined
-
-  // Produto com guia em PDF: ela baixa na hora, sem esperar o login. É a
-  // primeira entrega concreta da compra.
-  const biblioteca = slug
-    ? BIBLIOTECAS.find((b) => b.guiaPdf && b.productSlugs.includes(slug))
-    : undefined
-  const guia = biblioteca?.guiaPdf
-    ? {
-        url: biblioteca.guiaPdf,
-        arquivo: biblioteca.guiaPdf.split('/').pop() ?? 'guia.pdf',
-        titulo: biblioteca.guiaTitulo ?? 'Tu guía en PDF',
-        ondeNoApp: `Los audios están en el app, en "${biblioteca.nome}".`,
-      }
-    : undefined
+  const ehNeuroMiel = slug === NM_PRODUCT_SLUG
 
   return (
     <ObrigadoView
       email={email}
       produtoNome={produtoNome}
       suporteEmail={SUPORTE_EMAIL}
-      guia={guia}
-      moduloHref={modulo?.href}
-      moduloChamada={modulo ? `${modulo.nome}: ${modulo.resumo}.` : undefined}
+      moduloHref={ehNeuroMiel ? '/protocolo' : undefined}
+      moduloChamada={
+        ehNeuroMiel
+          ? 'Tu protocolo de 21 días ya está montado: la rutina del día, la receta del frasco y los ejercicios mentales.'
+          : undefined
+      }
     />
   )
 }

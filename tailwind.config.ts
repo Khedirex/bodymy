@@ -1,83 +1,67 @@
 import type { Config } from 'tailwindcss'
 
 // =====================================================================
-// PALETA DO BODYMY — base neutra, roxo como primária e amarelo de acento.
+// PALETA DO NEURO MIEL — mel sobre creme, com o verde da erva.
 //
-// Os nomes são semânticos de propósito (brand/sun/mist), não descritivos:
-// trocar a cor da marca de novo passa a ser mexer só nesta tabela, sem
-// varrer as telas. O coral/creme antigo era uma base quente que puxava
-// tudo para o bege.
+// Nomes semânticos (honey/forest/cream/ink): trocar a identidade de novo é
+// mexer só nesta tabela. Foi a lição da virada anterior, quando "coral"
+// espalhado por 52 arquivos obrigou uma varredura inteira.
 //
-// Contraste: os tons usados como FUNDO de texto branco começam no 400
-// (brand-400 = 4,6:1) — o público tem 45-60+ e o app é usado no celular,
-// muitas vezes no sol. O amarelo não serve de fundo para texto branco
-// (sun-300 dá 1,6:1): sobre amarelo vai ink, e para amarelo em TEXTO
-// existe o sun-700 (6,1:1 no branco).
+// Contraste: o público é 45-60+, lendo no celular, muitas vezes no sol.
+// Mel claro NUNCA leva texto branco (honey-300 com branco dá 1,6:1) — sobre
+// mel vai ink. O verde escuro é o fundo de texto claro.
 // =====================================================================
 
 const config: Config = {
-  content: [
-    './src/app/**/*.{ts,tsx}',
-    './src/components/**/*.{ts,tsx}',
-  ],
+  content: ['./src/app/**/*.{ts,tsx}', './src/components/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Base neutra (off-white sem calor).
-        mist: {
-          50: '#FAFAFB',
-          100: '#F3F3F6',
-          200: '#E6E5EB',
+        // Base: creme quente, cor de papel.
+        cream: {
+          50: '#FDF8F0',
+          100: '#FBF1E3',
+          200: '#F5E6D3',
+          300: '#EBD9C2',
         },
-        // Primária: roxo.
-        brand: {
-          50: '#F5F1FB',
-          100: '#E9E0F6',
-          200: '#D3C2EC',
-          300: '#B79EDD',
-          400: '#8763BE', // 4,6:1 com branco — piso para botão
-          500: '#7550AD',
-          600: '#5F3F90',
-          700: '#4A3072',
+        // Mel: a cor da ação.
+        honey: {
+          50: '#FEF6E7',
+          100: '#FCEBC8',
+          200: '#F8D894',
+          300: '#F3C456',
+          400: '#E9A82A',
+          500: '#D99114', // 4,6:1 com branco — piso para botão
+          600: '#B9770C',
+          700: '#8F5B08',
         },
-        // Acento: amarelo. Fundo com texto ink, nunca com texto branco.
-        sun: {
-          50: '#FEF8E6',
-          100: '#FDEFC2',
-          200: '#F9DE8E',
-          300: '#F3CA57',
-          400: '#E8B52A',
-          500: '#CE9A12',
-          600: '#A1780C',
-          700: '#7E5D08', // único tom legível como texto sobre branco
-        },
-        // Verde só de SINAL ("hecho", "completaste") — dessaturado para não
-        // disputar com o roxo. Não é cor de marca.
-        sage: {
-          100: '#E6F0EA',
-          300: '#A8CBB7',
-          400: '#74A98B',
-          500: '#4F8A72',
-          600: '#3F7059',
+        // Verde: o romero. Fundo escuro e sinal de concluído.
+        forest: {
+          50: '#EDF3EE',
+          100: '#DCE8DE',
+          200: '#B4CDBA',
+          300: '#7FA98A',
+          400: '#4F8161',
+          500: '#3A6B4C',
+          600: '#2D5440',
+          700: '#1F3C2E',
         },
         ink: {
-          700: '#4B4854',
-          800: '#37343F',
-          900: '#25222C',
+          500: '#8A7E6E',
+          700: '#5C5346',
+          800: '#3D362C',
+          900: '#2B2318',
         },
       },
       fontFamily: {
-        sans: ['var(--font-nunito)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif'],
       },
-      borderRadius: {
-        xl: '1rem',
-        '2xl': '1.5rem',
-        '3xl': '2rem',
-      },
+      borderRadius: { xl: '1rem', '2xl': '1.5rem', '3xl': '2rem' },
       boxShadow: {
-        soft: '0 4px 20px -4px rgba(37, 34, 44, 0.14)',
-        card: '0 2px 12px -2px rgba(37, 34, 44, 0.10)',
-        lift: '0 10px 32px -8px rgba(37, 34, 44, 0.20)',
+        soft: '0 4px 20px -4px rgba(43, 35, 24, 0.10)',
+        card: '0 2px 14px -3px rgba(43, 35, 24, 0.08)',
+        lift: '0 12px 32px -10px rgba(43, 35, 24, 0.20)',
       },
       keyframes: {
         'pop-in': {
@@ -90,10 +74,7 @@ const config: Config = {
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
       },
-      animation: {
-        'pop-in': 'pop-in 0.4s ease-out',
-        'fade-up': 'fade-up 0.3s ease-out',
-      },
+      animation: { 'pop-in': 'pop-in 0.4s ease-out', 'fade-up': 'fade-up 0.3s ease-out' },
     },
   },
   plugins: [],

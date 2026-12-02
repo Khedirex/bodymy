@@ -1,16 +1,21 @@
 import { formatInTimeZone, toZonedTime } from 'date-fns-tz'
 import { es } from 'date-fns/locale'
 
-// Todo o cálculo de datas do app usa o fuso de São Paulo — é o "dia"
-// que a usuária percebe (check-ins, streak, cardápio do dia).
-export const APP_TZ = 'America/Sao_Paulo'
+// Todo o cálculo de datas do app usa UM fuso — é o "dia" que a aluna
+// percebe (o dia do protocolo, a racha, o seguimiento de hoje).
+//
+// Cidade do México porque é lá que está o público do Neuro Miel. O mesmo
+// fuso está nos defaults das tabelas nm_* no banco: se os dois
+// divergissem, uma aluna que abrisse o app às 23h veria "día 9" na tela e
+// gravaria o registro no dia 10.
+export const APP_TZ = 'America/Mexico_City'
 
-/** Data de hoje (America/Sao_Paulo) no formato YYYY-MM-DD. */
+/** Data de hoje (America/Mexico_City) no formato YYYY-MM-DD. */
 export function todayISO(now: Date = new Date()): string {
   return formatInTimeZone(now, APP_TZ, 'yyyy-MM-dd')
 }
 
-/** Converte um Date para o horário-parede de São Paulo. */
+/** Converte um Date para o horário-parede do fuso do app. */
 export function toAppZone(date: Date): Date {
   return toZonedTime(date, APP_TZ)
 }

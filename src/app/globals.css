@@ -11,12 +11,15 @@ html {
 }
 
 body {
-  @apply bg-mist-50 text-ink-800 antialiased;
-  /* Corpo mínimo 16px — público 35–55 anos. */
+  @apply bg-cream-50 text-ink-900 antialiased;
+  /* Corpo mínimo 16px — o público tem 45-60+ e lê no celular. */
   font-size: 16px;
   line-height: 1.5;
-  /* Segurança para notch/áreas seguras no PWA instalado. */
   min-height: 100dvh;
+}
+
+h1, h2, h3 {
+  @apply font-serif;
 }
 
 /* Alvos de toque confortáveis por padrão. */
@@ -26,18 +29,34 @@ a[role='button'] {
 }
 
 @layer components {
+  /*
+   * Botão principal: âmbar com texto ESCURO.
+   *
+   * Os mockups traziam texto branco sobre o mel, o que dá 2,6:1 — reprovado
+   * em qualquer tom de âmbar que ainda pareça âmbar (o mais escuro testado
+   * chega a 4,4:1 e já virou marrom). Com ink-900 o mesmo botão dá 7,4:1 e
+   * continua sendo o botão amarelo da marca.
+   */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-500
-      px-6 py-4 text-base font-bold text-white shadow-soft transition
-      active:scale-[0.98] hover:bg-brand-600 disabled:opacity-60
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-honey-400
+      px-6 py-4 text-base font-bold text-ink-900 shadow-soft transition
+      active:scale-[0.98] hover:bg-honey-500 disabled:opacity-60
       disabled:pointer-events-none;
+    min-height: 52px;
+  }
+
+  /* Botão escuro, para ações sobre fundo claro que pedem peso. */
+  .btn-forest {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-forest-600
+      px-6 py-4 text-base font-bold text-white shadow-soft transition
+      active:scale-[0.98] hover:bg-forest-700 disabled:opacity-60;
     min-height: 52px;
   }
 
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-2xl border-2
-      border-brand-200 bg-white px-6 py-3.5 text-base font-semibold text-brand-600
-      transition active:scale-[0.98] hover:border-brand-300;
+      border-cream-300 bg-white px-6 py-3.5 text-base font-semibold text-ink-800
+      transition active:scale-[0.98] hover:bg-cream-50;
     min-height: 48px;
   }
 
@@ -45,24 +64,27 @@ a[role='button'] {
     @apply rounded-3xl bg-white p-5 shadow-card;
   }
 
-  .card-lock {
-    @apply relative overflow-hidden rounded-3xl bg-white p-5 shadow-card;
-  }
-
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-mist-100 px-3 py-1
-      text-sm font-medium text-ink-700;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-cream-100 px-3 py-1
+      text-sm font-semibold text-ink-700;
   }
 
   .input {
-    @apply w-full rounded-2xl border-2 border-mist-200 bg-white px-4 py-3.5
-      text-base text-ink-800 outline-none transition
-      focus:border-brand-300 focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-2xl border-2 border-cream-300 bg-white px-4 py-3.5
+      text-base text-ink-900 outline-none transition
+      focus:border-honey-400 focus:ring-2 focus:ring-honey-100;
     min-height: 52px;
   }
 
   .section-title {
-    @apply text-lg font-bold text-ink-900;
+    @apply font-serif text-xl font-bold text-ink-900;
+  }
+
+  /* Azulejo do grid "Tu programa". */
+  .tile {
+    @apply flex flex-col items-center justify-center gap-2 rounded-2xl bg-white
+      px-2 py-4 text-center shadow-card transition active:scale-[0.98];
+    min-height: 104px;
   }
 }
 

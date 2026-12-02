@@ -4,38 +4,47 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   HomeIcon,
-  RouteIcon,
-  ChartIcon,
-  CompassIcon,
+  ClipboardIcon,
+  CalendarIcon,
+  TrendIcon,
+  ChatIcon,
 } from '@/components/ui/icons'
 
+// As cinco abas do Neuro Miel. Telas que não são aba (receta, ejercicios,
+// soporte, extras, seguimiento) se penduram na aba mais próxima, para que
+// a barra nunca fique sem nenhum item aceso.
 const ITEMS = [
   { href: '/', label: 'Inicio', Icon: HomeIcon, match: (p: string) => p === '/' },
   {
-    href: '/rutinas',
-    label: 'Mis rutinas',
-    Icon: RouteIcon,
-    // Qualquer mini-app entra aqui: a aba não é de um produto específico.
+    href: '/protocolo',
+    label: 'Protocolo',
+    Icon: ClipboardIcon,
     match: (p: string) =>
-      p.startsWith('/rutinas') ||
-      p.startsWith('/treino') ||
-      p.startsWith('/programa') ||
-      p.startsWith('/cisne') ||
-      p.startsWith('/noche') ||
-      p.startsWith('/oraciones') ||
-      p.startsWith('/biblioteca') ||
-      p.startsWith('/entenda') ||
-      p.startsWith('/dieta'),
+      p.startsWith('/protocolo') ||
+      p.startsWith('/receta') ||
+      p.startsWith('/ejercicios') ||
+      p.startsWith('/extras'),
   },
-  { href: '/progresso', label: 'Progreso', Icon: ChartIcon, match: (p: string) => p.startsWith('/progresso') },
-  { href: '/descubra', label: 'Descubre', Icon: CompassIcon, match: (p: string) => p.startsWith('/descubra') || p.startsWith('/oferta') },
+  {
+    href: '/calendario',
+    label: 'Calendario',
+    Icon: CalendarIcon,
+    match: (p: string) => p.startsWith('/calendario') || p.startsWith('/soporte'),
+  },
+  {
+    href: '/progreso',
+    label: 'Progreso',
+    Icon: TrendIcon,
+    match: (p: string) => p.startsWith('/progreso') || p.startsWith('/seguimiento'),
+  },
+  { href: '/chat', label: 'Chat', Icon: ChatIcon, match: (p: string) => p.startsWith('/chat') },
 ]
 
 export function BottomNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="tabbar-safe fixed inset-x-0 bottom-0 z-40 border-t border-mist-200 bg-white/95 backdrop-blur">
+    <nav className="tabbar-safe fixed inset-x-0 bottom-0 z-40 border-t border-cream-200 bg-cream-50/95 backdrop-blur">
       <ul className="mx-auto flex max-w-md items-stretch justify-around px-1">
         {ITEMS.map(({ href, label, Icon, match }) => {
           const active = match(pathname)
@@ -43,17 +52,15 @@ export function BottomNav() {
             <li key={href} className="flex-1">
               <Link
                 href={href}
-                className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold"
+                className="flex min-h-[58px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold"
                 aria-current={active ? 'page' : undefined}
               >
                 <Icon
-                  className={active ? 'text-brand-500' : 'text-ink-700/50'}
+                  className={active ? 'text-honey-600' : 'text-ink-500'}
                   width={24}
                   height={24}
                 />
-                <span className={active ? 'text-brand-600' : 'text-ink-700/60'}>
-                  {label}
-                </span>
+                <span className={active ? 'text-honey-700' : 'text-ink-500'}>{label}</span>
               </Link>
             </li>
           )

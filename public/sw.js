@@ -1,4 +1,4 @@
-// BodyMy — Service Worker
+// Neuro Miel — Service Worker
 // Estratégia:
 //  * SOMENTE assets estáticos (JS/CSS do Next, ícones, manifest) são
 //    cacheados. Cache-first para eles.
@@ -6,7 +6,7 @@
 //    rede, NUNCA cache. Isso evita servir uma tela autenticada em cache de
 //    uma sessão para outra e não interfere em cookies/sessão (importante
 //    no PWA standalone, inclusive iOS).
-const CACHE = 'bodymy-static-v2'
+const CACHE = 'neuromiel-static-v1'
 
 // Só assets realmente estáticos no precache (nunca uma página autenticada).
 const PRECACHE = ['/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png']

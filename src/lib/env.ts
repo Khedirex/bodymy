@@ -95,14 +95,14 @@ export function validateResendFrom(raw: string | undefined): {
   const ok = /^[^<>]+<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>$/.test(v)
   if (ok) return { value: v, valid: true }
   if (/^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/.test(v)) {
-    return { value: `BodyMy <${v}>`, valid: true }
+    return { value: `Neuro Miel <${v}>`, valid: true }
   }
   return {
     value: v,
     valid: false,
     error:
       `RESEND_FROM inválido: "${v}". Esperado: Nome <email@dominio> ` +
-      `(ex.: BodyMy <ola@seudominio.com>), o endereço puro, ou vazio para ` +
+      `(ex.: Neuro Miel <ola@seudominio.com>), o endereço puro, ou vazio para ` +
       `usar o remetente de teste.`,
   }
 }

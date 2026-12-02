@@ -3,14 +3,12 @@ import { Resend } from 'resend'
 import { serverEnv } from '@/lib/env'
 import { welcomeHtml, type GuiaEmail } from '@/lib/email-templates'
 import { env } from '@/lib/env'
-import { CISNE_PRODUCT_SLUG, CISNE_GUIA_PDF } from '@/lib/cisne'
-import { NOCHE_PRODUCT_SLUG, NOCHE_GUIA_PDF } from '@/lib/noche'
-import { BIBLIOTECAS } from '@/lib/bibliotecas'
+import { NM_PRODUCT_SLUG } from '@/lib/nm/estado'
 
 // Remetente de TESTE do Resend: funciona SEM verificar domínio, mas só
 // entrega para o e-mail dono da conta Resend. Usado como fallback em dev
 // quando RESEND_FROM não está configurado. Docs: https://resend.com/docs
-const TEST_FROM = 'BodyMy <onboarding@resend.dev>'
+const TEST_FROM = 'Neuro Miel <onboarding@resend.dev>'
 
 export type EnvioResultado =
   | { ok: true; id: string | undefined; from: string }
@@ -54,7 +52,7 @@ async function enviar(params: {
     // eslint-disable-next-line no-console
     console.error(
       `[email:${contexto}] RESEND_FROM AUSENTE OU INVÁLIDO em produção — e-mail NÃO enviado para ${to}. ` +
-        `Defina RESEND_FROM com um e-mail de domínio verificado (ex.: "BodyMy <no-reply@bodymy.online>") ` +
+        `Defina RESEND_FROM com um e-mail de domínio verificado (ex.: "Neuro Miel <no-reply@bodymy.online>") ` +
         `e REDEPLOY: variável nova só vale em deploy novo.`,
     )
     return {
@@ -133,49 +131,18 @@ export function dicaResend(status: number | undefined, message: string | undefin
   return null
 }
 
-// Conteúdo do e-mail POR PRODUTO: o que ela encontra no app e o guia em PDF.
+// Conteúdo do e-mail POR PRODUTO: o que ela encontra no app.
 //
-// Sem isto, quem comprava o Ritual Noche Perfecta recebia os bullets padrão —
-// que falam em "sugerencias de menú" — e nenhum PDF. Produto de sono vendido
-// com texto de dieta: a aluna abria o e-mail e não reconhecia a compra dela.
+// Sem isto, quem comprava recebia bullets genéricos que não descreviam a
+// compra dela — o e-mail chegava e não parecia ser do produto certo.
 function guiaDoProduto(produtoSlug: string | undefined): GuiaEmail | undefined {
-  if (produtoSlug === CISNE_PRODUCT_SLUG) {
+  if (produtoSlug === NM_PRODUCT_SLUG) {
     return {
-      emoji: '🦢',
-      pdfUrl: `${env.appUrl}${CISNE_GUIA_PDF}`,
+      emoji: '\u{1F36F}',
       itens: [
-        'Cada día, tus <strong>4 movimientos</strong> en orden — 10 minutos, acostada en tu cama',
-        'Dibujo, paso a paso, lo correcto, qué evitar y la opción <strong>“Más fácil”</strong>',
-        'Al entrar, tócalo en <strong>Inicio → “Hoy”</strong> (o en la pestaña “Tu plan”)',
-      ],
-    }
-  }
-
-  if (produtoSlug === NOCHE_PRODUCT_SLUG) {
-    return {
-      emoji: '🌙',
-      pdfUrl: `${env.appUrl}${NOCHE_GUIA_PDF}`,
-      itens: [
-        'Una <strong>Vibración Nocturna</strong> por noche, de unos 7 minutos',
-        'Te acuestas, cierras los ojos y el audio hace el resto — cada noche abre la siguiente',
-        'Tu <strong>audio de rescate</strong> para cuando despiertes de madrugada, disponible siempre',
-      ],
-    }
-  }
-
-  // Bibliotecas de áudio que entregam PDF (ex.: Reset Madrugada). Lido do
-  // registro: produto novo com guia não precisa de mais um `if` aqui.
-  const biblioteca = BIBLIOTECAS.find(
-    (b) => b.guiaPdf && produtoSlug && b.productSlugs.includes(produtoSlug),
-  )
-  if (biblioteca?.guiaPdf) {
-    return {
-      emoji: biblioteca.emoji,
-      pdfUrl: `${env.appUrl}${biblioteca.guiaPdf}`,
-      itens: [
-        `<strong>${biblioteca.nome}</strong>: ${biblioteca.resumo}`,
-        'Los audios están en la app, listos para cuando los necesites',
-        'El protocolo completo, en PDF, para leer o imprimir',
+        'Tu <strong>protocolo de 21 días</strong>, un día a la vez — unos 15 minutos',
+        'La <strong>receta del frasco</strong> paso a paso, y el aviso cuando toque preparar el siguiente',
+        '<strong>Ejercicios mentales</strong> que cambian cada día y tu registro de claridad mental',
       ],
     }
   }
@@ -198,8 +165,8 @@ export async function sendWelcomeEmail(params: {
     contexto: 'boas-vindas',
     to,
     subject: guia
-      ? `Tu acceso a ${programaNome} ya está listo ${guia.emoji ?? '🤍'}`
-      : 'Tu acceso a BodyMy ya está listo 🤍',
+      ? `Tu acceso a ${programaNome} ya está listo ${guia.emoji ?? '🍯'}`
+      : 'Tu acceso ya está listo 🍯',
     html: welcomeHtml({ primeiroNome, programaNome, magicLink, guia }),
   })
 }

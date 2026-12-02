@@ -3,7 +3,7 @@ import { adminApiGuard, adminLog } from '@/lib/admin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendWelcomeEmail } from '@/lib/email'
 import { env } from '@/lib/env'
-import { CISNE_PRODUCT_SLUG } from '@/lib/cisne'
+import { NM_PRODUCT_SLUG } from '@/lib/nm/estado'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -25,29 +25,19 @@ export async function POST(request: NextRequest) {
   const email = profile?.email as string | undefined
   if (!email) return NextResponse.json({ error: 'aluna_sem_email' }, { status: 400 })
 
-  // Nome do programa liberado (para o corpo do e-mail).
-  let programaNome = 'tu programa'
+  // Nome do produto liberado (para o corpo do e-mail). O Neuro Miel tem
+  // preferência quando ela tem mais de um: é o produto do app.
   const { data: ents } = await admin
     .from('entitlements')
     .select('product:products(id, slug, nome)')
     .eq('user_id', alunaId)
     .eq('status', 'ativo')
-  const prods = (ents ?? []).map((e) => e.product as unknown as { id?: string; slug?: string; nome?: string })
-  // Quem tem o Reset Postura de Cisne recebe a versão com o PDF.
-  const cisne = prods.find((p) => p?.slug === CISNE_PRODUCT_SLUG)
-  const prodId = cisne?.id ?? prods[0]?.id
-  if (cisne?.nome) {
-    programaNome = cisne.nome
-  } else if (prodId) {
-    const { data: prog } = await admin
-      .from('programs')
-      .select('nome')
-      .eq('product_id', prodId)
-      .maybeSingle()
-    programaNome =
-      (prog?.nome as string) ??
-      ((ents?.[0]?.product as unknown as { nome?: string })?.nome ?? programaNome)
-  }
+  const prods = (ents ?? []).map(
+    (e) => e.product as unknown as { id?: string; slug?: string; nome?: string },
+  )
+  const escolhido = prods.find((p) => p?.slug === NM_PRODUCT_SLUG) ?? prods[0]
+  const programaNome = escolhido?.nome ?? 'tu programa'
+  const produtoSlug = escolhido?.slug
 
   // Gera o magic link.
   const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
@@ -64,7 +54,7 @@ export async function POST(request: NextRequest) {
     nome: (profile?.nome as string) ?? null,
     programaNome,
     magicLink: linkData.properties.action_link,
-    produtoSlug: cisne ? CISNE_PRODUCT_SLUG : undefined,
+    produtoSlug,
   })
 
   // Carimba o resultado para a lista "compras sin correo de acceso" do painel

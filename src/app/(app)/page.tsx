@@ -1,136 +1,134 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/session'
-import { getCheckinDates, getEsteira } from '@/lib/queries'
-import { getModulosDaAluna, type ModuloDaAluna } from '@/lib/modulos'
-import { calcularStreak } from '@/lib/streak'
-import { todayISO, addDaysISO } from '@/lib/dates'
-import { DashGeneral, type DiaSemana } from '@/components/home/DashGeneral'
-import { CarrosselDashes, type DashModulo } from '@/components/home/CarrosselDashes'
-import { EsteiraCarrossel, type OfertaItem } from '@/components/home/EsteiraCarrossel'
+import { getEstadoNM, temAcessoNM } from '@/lib/nm/estado'
+import { NM_TOTAL_DIAS } from '@/lib/nm/protocolo'
+import { ProgressRing } from '@/components/nm/ProgressRing'
+import { SinAcceso } from '@/components/nm/SinAcceso'
 import { InstallBanner } from '@/components/pwa/InstallBanner'
-import { EmptyState } from '@/components/ui/states'
-import { LockIcon } from '@/components/ui/icons'
+import {
+  ClipboardIcon,
+  CalendarIcon,
+  PulseIcon,
+  JarIcon,
+  BrainIcon,
+  VideoIcon,
+  GiftIcon,
+  TrendIcon,
+  ChatIcon,
+  UserIcon,
+} from '@/components/ui/icons'
 
 export const dynamic = 'force-dynamic'
 
-// Quantos produtos da esteira entram no carrossel da Home.
-const ESTEIRA_RESUMO = 6
+// Os nove atalhos de "Tu programa". A ordem é a do uso diário, não a
+// alfabética: o que ela abre todo dia fica nas duas primeiras linhas.
+const PROGRAMA = [
+  { href: '/protocolo', label: 'Mi protocolo', Icon: ClipboardIcon },
+  { href: '/seguimiento', label: 'Seguimiento', Icon: PulseIcon },
+  { href: '/receta', label: 'Receta', Icon: JarIcon },
+  { href: '/ejercicios', label: 'Ejercicios', Icon: BrainIcon },
+  { href: '/calendario', label: 'Calendario', Icon: CalendarIcon },
+  { href: '/progreso', label: 'Mi progreso', Icon: TrendIcon },
+  { href: '/soporte', label: 'Soporte en vivo', Icon: VideoIcon },
+  { href: '/extras', label: 'Extras', Icon: GiftIcon },
+  { href: '/chat', label: 'Chat', Icon: ChatIcon },
+]
 
-// Ordem do carrossel: primeiro o que ainda tem algo para hoje, depois o que
-// já está feito, e por último o que ela terminou. Assim o primeiro painel é
-// sempre o que ela precisa abrir agora — sem precisar deslizar.
-function prioridade({ estado }: ModuloDaAluna): number {
-  if (!estado) return 0
-  if (estado.terminado) return 2
-  if (estado.feitoHoje) return 1
-  return 0
-}
-
-// Converte o módulo do registro no formato chapado que o carrossel (cliente)
-// consegue receber — funções não cruzam a fronteira servidor/cliente.
-function paraDash({ modulo, estado }: ModuloDaAluna): DashModulo {
-  return {
-    slug: modulo.slug,
-    nome: modulo.nome,
-    resumo: modulo.resumo,
-    href: modulo.href,
-    emoji: modulo.emoji,
-    concluidos: estado?.concluidos ?? 0,
-    total: estado?.total ?? 0,
-    feitoHoje: estado?.feitoHoje ?? false,
-    terminado: estado?.terminado ?? false,
-    chamadaHoje: estado?.chamadaHoje ?? null,
-  }
-}
-
-// A Home é o PAINEL DA ROTINA: um dash GERAL dela no topo e, abaixo, um dash
-// por produto comprado em carrossel. Ela não conhece produto por nome — lê o
-// registro de módulos (src/lib/modulos.ts) e mostra o que a compra liberou.
-export default async function HomePage() {
+export default async function InicioPage() {
   const profile = await getProfile()
   if (!profile) redirect('/login')
   if (!profile.onboarding_completo) redirect('/bem-vinda')
 
-  const [datas, storefront, modulos] = await Promise.all([
-    getCheckinDates(profile.id),
-    getEsteira(profile.id),
-    getModulosDaAluna(profile.id),
-  ])
+  if (!(await temAcessoNM(profile.id))) return <SinAcceso />
 
-  const hoje = todayISO()
-  const streak = calcularStreak(datas, hoje)
-
-  // Resumo da semana (últimos 7 dias, do mais antigo até hoje).
-  const feitos = new Set(datas)
-  const semana: DiaSemana[] = Array.from({ length: 7 }, (_, i) => {
-    const data = addDaysISO(hoje, -(6 - i))
-    return { data, fez: feitos.has(data), ehHoje: data === hoje }
-  })
-  const perdidos = semana.filter((d) => !d.fez && !d.ehHoje).length
-
-  // Números do dash geral: a soma das rotinas dela, não de um produto só.
-  const pasosHechos = modulos.reduce((s, m) => s + (m.estado?.concluidos ?? 0), 0)
-  const pasosTotales = modulos.reduce((s, m) => s + (m.estado?.total ?? 0), 0)
-  const pendientesHoy = modulos.filter(
-    (m) => !m.estado || (!m.estado.terminado && !m.estado.feitoHoje),
-  ).length
-
-  const dashes = [...modulos].sort((a, b) => prioridade(a) - prioridade(b)).map(paraDash)
-
+  const estado = await getEstadoNM(profile.id)
   const primeiroNome = (profile.nome ?? '').split(' ')[0] || 'Hola'
-
-  // O que ela ainda não tem. Chapado aqui porque o carrossel é componente de
-  // cliente e Product carrega campos que não precisam cruzar a fronteira.
-  const ofertas: OfertaItem[] = storefront
-    .filter((s) => !s.liberado)
-    .slice(0, ESTEIRA_RESUMO)
-    .map((s) => ({
-      slug: s.product.slug,
-      nome: s.product.nome,
-      descricao: s.product.descricao ?? null,
-      precoExibicao: s.product.preco_exibicao ?? null,
-      tipo: s.product.tipo,
-    }))
+  const pendientes = estado.tareasDeHoy.filter((t) => !estado.hechasHoy.includes(t.slug)).length
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-sm text-ink-700">Hola,</p>
-        <h1 className="text-2xl font-extrabold text-ink-900">{primeiroNome} 🤍</h1>
+    <div className="space-y-6 px-4 pt-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-ink-700">Hola,</p>
+          <h1 className="font-serif text-3xl font-bold text-ink-900">{primeiroNome}</h1>
+        </div>
+        <Link
+          href="/perfil"
+          aria-label="Mi cuenta"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-ink-800 shadow-card transition active:scale-95"
+        >
+          <UserIcon width={22} height={22} />
+        </Link>
       </header>
 
       <InstallBanner />
 
-      {/* Dash geral — vale para a rotina inteira, não para um produto só. */}
-      {modulos.length > 0 && (
-        <DashGeneral
-          totalRutinas={modulos.length}
-          pasosHechos={pasosHechos}
-          pasosTotales={pasosTotales}
-          pendientesHoy={pendientesHoy}
-          streakAtual={streak.atual}
-          fezHoje={streak.fezHoje}
-          semana={semana}
-          perdidos={perdidos}
-        />
-      )}
+      {/* O painel do dia: fase, dia e avanço, numa só olhada. */}
+      <section className="rounded-3xl bg-forest-600 p-5 text-white shadow-lift">
+        <div className="flex items-center gap-5">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-honey-200">
+              Fase {estado.fase.numero} · {estado.fase.nome}
+            </p>
+            <p className="mt-1 font-serif text-2xl font-bold">
+              {estado.terminado ? 'Protocolo completo' : `Día ${estado.dia} de ${NM_TOTAL_DIAS}`}
+            </p>
+            <p className="mt-2 text-sm leading-snug text-forest-100">{estado.fase.resumo}</p>
+          </div>
 
-      {/* Um dash por produto comprado. Com um só, o carrossel não aparece. */}
-      {dashes.length > 0 ? (
-        <CarrosselDashes itens={dashes} />
-      ) : (
-        <section>
-          <h2 className="section-title mb-2">Hoy</h2>
-          <EmptyState
-            titulo="Tu rutina aparece aquí"
-            descricao="En cuanto tu acceso esté activo, lo de hoy aparecerá en este espacio."
-            icone={<LockIcon width={28} height={28} />}
-          />
-        </section>
-      )}
+          <ProgressRing
+            valor={estado.progreso}
+            tamanho={104}
+            grossura={9}
+            etiqueta={`Protocolo ${estado.progreso}% completo`}
+          >
+            <span className="font-serif text-2xl font-bold text-white">{estado.progreso}%</span>
+          </ProgressRing>
+        </div>
 
-      {/* A esteira, logo abaixo da rotina: um card por vez, passando sozinho. */}
-      <EsteiraCarrossel itens={ofertas} />
+        <Link
+          href={estado.frasco.necesitaPreparar ? '/receta' : '/protocolo'}
+          className="btn-primary mt-5 w-full"
+        >
+          {estado.frasco.necesitaPreparar ? (
+            <>
+              <JarIcon width={20} height={20} />
+              Preparar receta
+            </>
+          ) : (
+            <>
+              <ClipboardIcon width={20} height={20} />
+              {pendientes > 0
+                ? `Ver lo de hoy · ${pendientes} pendiente${pendientes > 1 ? 's' : ''}`
+                : 'Ver mi protocolo'}
+            </>
+          )}
+        </Link>
+
+        {estado.frasco.preparadoEm && !estado.frasco.necesitaPreparar && (
+          <p className="mt-3 text-center text-xs text-forest-100">
+            Tu frasco rinde {estado.frasco.diasRestantes} día
+            {estado.frasco.diasRestantes === 1 ? '' : 's'} más.
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h2 className="section-title mb-3">Tu programa</h2>
+        <ul className="grid grid-cols-3 gap-3">
+          {PROGRAMA.map(({ href, label, Icon }) => (
+            <li key={href}>
+              <Link href={href} className="tile h-full">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-honey-50 text-honey-600">
+                  <Icon width={22} height={22} />
+                </span>
+                <span className="text-xs font-semibold leading-tight text-ink-800">{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 }

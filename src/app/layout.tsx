@@ -1,25 +1,34 @@
 import type { Metadata, Viewport } from 'next'
-import { Nunito } from 'next/font/google'
+import { Lora, Inter } from 'next/font/google'
 import './globals.css'
 import { AnalyticsProvider } from '@/components/providers/AnalyticsProvider'
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister'
 
-const nunito = Nunito({
+// Serifa nos títulos, sem serifa no corpo: a serifa dá o tom de receita de
+// família que o produto vende, e o corpo fica neutro para ler no celular.
+const serif = Lora({
   subsets: ['latin'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-nunito',
+  weight: ['600', '700'],
+  variable: '--font-serif',
+  display: 'swap',
+})
+
+const sans = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
   display: 'swap',
 })
 
 export const metadata: Metadata = {
-  title: 'BodyMy',
-  description: 'Tu práctica de movimientos suaves y bienestar, a tu ritmo.',
+  title: 'Neuro Miel',
+  description: 'Tu protocolo de miel y romero: 21 días, 15 minutos al día.',
   manifest: '/manifest.json',
-  applicationName: 'BodyMy',
+  applicationName: 'Neuro Miel',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'BodyMy',
+    title: 'Neuro Miel',
   },
   icons: {
     icon: '/icons/icon-192.png',
@@ -28,7 +37,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#7550AD',
+  themeColor: '#2D5440',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -37,7 +46,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={nunito.variable}>
+    <html lang="es" className={`${serif.variable} ${sans.variable}`}>
       <body>
         <AnalyticsProvider>{children}</AnalyticsProvider>
         <ServiceWorkerRegister />

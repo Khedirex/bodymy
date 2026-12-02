@@ -1,15 +1,8 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { calcularStreak } from '@/lib/streak'
-import { todayISO } from '@/lib/dates'
-import type {
-  Product,
-  Entitlement,
-  ProgressEntry,
-  Exercise,
-  ExerciseVariation,
-  Stretch,
-} from '@/types/db'
+import { calcularRacha } from '@/lib/nm/estado'
+import { todayISO, diffDays } from '@/lib/dates'
+import type { Product, Entitlement } from '@/types/db'
 
 // =====================================================================
 // Consultas do painel admin. TODAS usam a service role (enxergam tudo,
@@ -148,6 +141,13 @@ export interface EntitlementView extends Entitlement {
   produtoSlug: string
 }
 
+/**
+ * A ficha de uma aluna no painel — agora com os dados do Neuro Miel.
+ *
+ * O histórico de webhooks continua aqui porque é o que responde à pergunta
+ * mais comum do suporte ("ela comprou e não recebeu?"): sem ele, a resposta
+ * exige abrir a Hotmart em outra aba.
+ */
 export async function getAlunaFicha(id: string) {
   const admin = createAdminClient()
 
@@ -170,48 +170,39 @@ export async function getAlunaFicha(id: string) {
     produtoSlug: (e.product as unknown as { slug?: string })?.slug ?? '',
   }))
 
-  const [{ data: checkins }, { count: aulas }, { data: progresso }, { data: config }, { data: sessoes }, { data: comentarios }, { data: variacoes }, { count: comAlongamento }, { count: semAlongamento }] =
+  const [{ data: protocolo }, { data: dias }, { count: ejercicios }, { count: frascos }, { data: mensagens }] =
     await Promise.all([
-      admin.from('checkins').select('data').eq('user_id', id),
-      admin.from('lesson_completions').select('id', { count: 'exact', head: true }).eq('user_id', id),
+      admin.from('nm_protocolo').select('inicio_em').eq('user_id', id).maybeSingle(),
       admin
-        .from('progress_entries')
-        .select('data, medidas, peso, nota, foto_path')
+        .from('nm_dia')
+        .select('fecha, animo, energia, enfoque, sueno, tareas, nota')
         .eq('user_id', id)
-        .order('data', { ascending: false })
-        .limit(5),
-      admin.from('user_training_config').select('*').eq('user_id', id).limit(1).maybeSingle(),
+        .order('fecha', { ascending: false })
+        .limit(21),
+      admin.from('nm_ejercicio_log').select('ejercicio', { count: 'exact', head: true }).eq('user_id', id),
+      admin.from('nm_receta').select('id', { count: 'exact', head: true }).eq('user_id', id),
       admin
-        .from('training_sessions')
-        .select('data, semana, dia, completa, series_usadas, descanso_usado, alongou')
+        .from('nm_chat')
+        .select('autor, texto, created_at')
         .eq('user_id', id)
-        .order('data', { ascending: false })
-        .limit(15),
-      admin
-        .from('session_feedback')
-        .select('comentario, eixo_dificuldade, intensidade_percebida, created_at')
-        .eq('user_id', id)
-        .not('comentario', 'is', null)
         .order('created_at', { ascending: false })
         .limit(10),
-      admin
-        .from('user_exercise_variations')
-        .select('variacao_nivel, exercise:exercises(nome, ordem_no_circuito)')
-        .eq('user_id', id),
-      // Adesão ao alongamento (todas as sessões, não só as 15 exibidas).
-      admin.from('training_sessions').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('alongou', true),
-      admin.from('training_sessions').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('alongou', false),
     ])
 
-  const variacoesView = ((variacoes ?? []) as Array<{ variacao_nivel: number; exercise: { nome?: string; ordem_no_circuito?: number } | null }>)
-    .map((v) => ({
-      nome: v.exercise?.nome ?? '?',
-      ordem: v.exercise?.ordem_no_circuito ?? 0,
-      nivel: v.variacao_nivel,
-    }))
-    .sort((a, b) => a.ordem - b.ordem)
+  const registros = (dias ?? []) as Array<{
+    fecha: string
+    animo: number | null
+    energia: number | null
+    enfoque: number | null
+    sueno: number | null
+    tareas: string[] | null
+    nota: string | null
+  }>
 
-  const streak = calcularStreak((checkins ?? []).map((c) => c.data as string))
+  const inicioEm = (protocolo?.inicio_em as string | undefined) ?? null
+  const hoje = todayISO()
+  const dia = inicioEm ? Math.max(1, diffDays(hoje, inicioEm) + 1) : null
+  const racha = calcularRacha(registros.map((r) => r.fecha), hoje)
 
   // Histórico de webhooks desta aluna (por e-mail no payload).
   const email = (profile.email as string) ?? authUser?.email ?? ''
@@ -222,14 +213,14 @@ export async function getAlunaFicha(id: string) {
       .select('event_id, processed, created_at, payload')
       .order('created_at', { ascending: false })
       .limit(200)
-    webhooks = (wh ?? []).filter((w) => {
-      const p = (w.payload ?? {}) as Record<string, unknown>
-      const e =
-        (p.customer_email as string) ??
-        ((p.Customer as { email?: string })?.email) ??
-        ''
-      return e?.toLowerCase() === email.toLowerCase()
-    }).slice(0, 20)
+    webhooks = (wh ?? [])
+      .filter((w) => {
+        const p = (w.payload ?? {}) as Record<string, unknown>
+        const e =
+          (p.customer_email as string) ?? ((p.Customer as { email?: string })?.email) ?? ''
+        return e?.toLowerCase() === email.toLowerCase()
+      })
+      .slice(0, 20)
   }
 
   return {
@@ -240,24 +231,19 @@ export async function getAlunaFicha(id: string) {
       confirmado: Boolean(authUser?.email_confirmed_at),
     },
     entitlements,
-    streak,
-    aulasConcluidas: aulas ?? 0,
-    totalCheckins: (checkins ?? []).length,
-    progresso: (progresso ?? []) as Pick<ProgressEntry, 'data' | 'medidas' | 'peso' | 'nota' | 'foto_path'>[],
     webhooks,
-    // Circuito:
-    config: (config as {
-      faixa_etaria: string | null
-      series: number
-      descanso_seg: number
-      tempo_execucao_seg: number
-      semana_atual: number
-      dia_atual: number
-    } | null) ?? null,
-    alongamento: { com: comAlongamento ?? 0, sem: semAlongamento ?? 0 },
-    sessoes: (sessoes ?? []) as Array<{ data: string; semana: number; dia: number; completa: boolean; series_usadas: number | null; descanso_usado: number | null; alongou: boolean | null }>,
-    comentarios: (comentarios ?? []) as Array<{ comentario: string | null; eixo_dificuldade: string | null; intensidade_percebida: number | null; created_at: string }>,
-    variacoes: variacoesView,
+    // Neuro Miel:
+    neuroMiel: {
+      inicioEm,
+      dia,
+      racha,
+      diasRegistrados: registros.length,
+      tareasHechas: registros.reduce((s, r) => s + (r.tareas?.length ?? 0), 0),
+      ejerciciosHechos: ejercicios ?? 0,
+      frascosPreparados: frascos ?? 0,
+      registros,
+      mensagens: (mensagens ?? []) as Array<{ autor: string; texto: string | null; created_at: string }>,
+    },
   }
 }
 
@@ -349,301 +335,3 @@ export async function getProductAdmin(id: string): Promise<{
   }
 }
 
-// --- Circuito: gestão de exercícios/variações/alongamentos -----------
-// Programa cujo circuito o admin está gerenciando. Hoje existe um só; quando
-// houver mais de um protocolo isto vira um seletor na tela.
-export async function getProgramaCircuito(): Promise<
-  { id: string; nome: string; duracao_semanas: number } | null
-> {
-  const admin = createAdminClient()
-  const { data: exs } = await admin.from('exercises').select('program_id').limit(500)
-  const ids = Array.from(new Set((exs ?? []).map((e) => e.program_id as string))).filter(Boolean)
-  if (ids.length === 0) return null
-  const { data } = await admin
-    .from('programs')
-    .select('id, nome, duracao_semanas')
-    .in('id', ids)
-    .order('ordem_exibicao', { ascending: true })
-    .limit(1)
-    .maybeSingle()
-  return (data as { id: string; nome: string; duracao_semanas: number }) ?? null
-}
-
-export interface ExerciseWithVariations extends Exercise {
-  variacoes: ExerciseVariation[]
-}
-
-export async function getCircuitoOverview() {
-  const admin = createAdminClient()
-  const programa = await getProgramaCircuito()
-  // Sem programa com circuito, as consultas abaixo devolvem vazio e a função
-  // segue pelo caminho normal (nada de retorno antecipado com shape diferente).
-  const programId = programa?.id ?? '00000000-0000-0000-0000-000000000000'
-
-  const [{ data: exercises }, { data: stretches }] = await Promise.all([
-    admin.from('exercises').select('*').eq('program_id', programId).order('ordem_no_circuito', { ascending: true }),
-    admin.from('stretches').select('*').eq('program_id', programId).order('ordem', { ascending: true }),
-  ])
-
-  // Variações apenas dos exercícios DESTE programa — senão os contadores
-  // somariam o catálogo de outro protocolo.
-  const idsDoPrograma = ((exercises ?? []) as Exercise[]).map((e) => e.id)
-  const { data: variations } = idsDoPrograma.length
-    ? await admin
-        .from('exercise_variations')
-        .select('*')
-        .in('exercise_id', idsDoPrograma)
-        .order('nivel', { ascending: true })
-    : { data: [] as ExerciseVariation[] }
-
-  const varsByExercise = new Map<string, ExerciseVariation[]>()
-  for (const v of (variations ?? []) as ExerciseVariation[]) {
-    const arr = varsByExercise.get(v.exercise_id) ?? []
-    arr.push(v)
-    varsByExercise.set(v.exercise_id, arr)
-  }
-
-  const exs: ExerciseWithVariations[] = ((exercises ?? []) as Exercise[]).map((e) => ({
-    ...e,
-    variacoes: (varsByExercise.get(e.id) ?? []).sort((a, b) => a.nivel - b.nivel),
-  }))
-
-  // Exercícios agrupados por dia do ciclo (1-7).
-  const porDia = new Map<number, ExerciseWithVariations[]>()
-  for (const e of exs) {
-    const arr = porDia.get(e.dia_do_ciclo) ?? []
-    arr.push(e)
-    porDia.set(e.dia_do_ciclo, arr)
-  }
-  const dias = Array.from(porDia.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([dia, itens]) => ({ dia, exercicios: itens.sort((a, b) => a.ordem_no_dia - b.ordem_no_dia) }))
-
-  const st = (stretches ?? []) as Stretch[]
-  const videosVariacoes = ((variations ?? []) as ExerciseVariation[]).filter((v) => v.panda_video_id).length
-  const videosAlongamentos = st.filter((s) => s.panda_video_id).length
-
-  return {
-    dias,
-    stretches: st,
-    counts: {
-      preenchidos: videosVariacoes + videosAlongamentos,
-      total: ((variations ?? []).length) + st.length,
-    },
-  }
-}
-
-export async function getExerciseAdmin(id: string): Promise<ExerciseWithVariations | null> {
-  const admin = createAdminClient()
-  const { data: ex } = await admin.from('exercises').select('*').eq('id', id).maybeSingle()
-  if (!ex) return null
-  const { data: vars } = await admin
-    .from('exercise_variations')
-    .select('*')
-    .eq('exercise_id', id)
-    .order('nivel', { ascending: true })
-  return { ...(ex as Exercise), variacoes: (vars ?? []) as ExerciseVariation[] }
-}
-
-// --- Circuito: liberação de semanas -----------------------------------
-export interface SemanaAdminRow {
-  semana: number
-  liberada: boolean
-  variacao: number // vN dessa semana
-  videosPreenchidos: number
-  videosTotal: number
-  alunasAguardando: number
-}
-
-export async function getSemanasAdmin(): Promise<SemanaAdminRow[]> {
-  const admin = createAdminClient()
-  const programa = await getProgramaCircuito()
-  if (!programa) return []
-
-  const { data: exsPrograma } = await admin
-    .from('exercises')
-    .select('id')
-    .eq('program_id', programa.id)
-  const exIds = (exsPrograma ?? []).map((e) => e.id as string)
-
-  const [{ data: config }, { data: variations }, { data: aguardando }] = await Promise.all([
-    admin.from('program_weeks_config').select('semana, liberada').eq('program_id', programa.id),
-    exIds.length
-      ? admin.from('exercise_variations').select('nivel, panda_video_id').in('exercise_id', exIds)
-      : Promise.resolve({ data: [] as { nivel: number; panda_video_id: string | null }[] }),
-    admin.from('user_training_config').select('aguardando_liberacao').eq('program_id', programa.id),
-  ])
-
-  const liberadaMap = new Map<number, boolean>()
-  for (const c of (config ?? []) as { semana: number; liberada: boolean }[]) liberadaMap.set(c.semana, c.liberada)
-
-  const preenchidosPorNivel = new Map<number, number>()
-  for (const v of (variations ?? []) as { nivel: number; panda_video_id: string | null }[]) {
-    if (v.panda_video_id) preenchidosPorNivel.set(v.nivel, (preenchidosPorNivel.get(v.nivel) ?? 0) + 1)
-  }
-
-  const aguardandoPorSemana = new Map<number, number>()
-  for (const a of (aguardando ?? []) as { aguardando_liberacao: number }[]) {
-    if (a.aguardando_liberacao > 0) aguardandoPorSemana.set(a.aguardando_liberacao, (aguardandoPorSemana.get(a.aguardando_liberacao) ?? 0) + 1)
-  }
-
-  // As semanas e o total de vídeos vêm do PROGRAMA, não de números fixos.
-  const semanas = Math.max(1, Number(programa.duracao_semanas) || 1)
-  return Array.from({ length: semanas }, (_, i) => i + 1).map((semana) => ({
-    semana,
-    liberada: semana === 1 ? true : liberadaMap.get(semana) ?? false,
-    variacao: semana, // Semana N entra em vN
-    videosPreenchidos: preenchidosPorNivel.get(semana) ?? 0,
-    videosTotal: exIds.length,
-    alunasAguardando: aguardandoPorSemana.get(semana) ?? 0,
-  }))
-}
-
-// --- Circuito: feedbacks das alunas (Willian lê regularmente) ---------
-export interface FeedbackRow {
-  id: string
-  user_id: string
-  aluna: string
-  email: string | null
-  comentario: string | null
-  eixo_dificuldade: string | null
-  intensidade_percebida: number | null
-  ajuste_aceito: boolean
-  data_sessao: string | null
-  created_at: string
-}
-
-export async function listFeedbacks(opts: {
-  q?: string
-  soComentario?: boolean
-  de?: string // ISO date
-  ate?: string
-  page?: number
-  perPage?: number
-}) {
-  const admin = createAdminClient()
-  const page = Math.max(1, opts.page ?? 1)
-  const perPage = opts.perPage ?? 30
-  const from = (page - 1) * perPage
-
-  let query = admin
-    .from('session_feedback')
-    .select('id, user_id, comentario, eixo_dificuldade, intensidade_percebida, ajuste_aceito, created_at, session:training_sessions(data)', { count: 'exact' })
-  if (opts.soComentario) query = query.not('comentario', 'is', null)
-  if (opts.de) query = query.gte('created_at', `${opts.de}T00:00:00`)
-  if (opts.ate) query = query.lte('created_at', `${opts.ate}T23:59:59`)
-  query = query.order('created_at', { ascending: false }).range(from, from + perPage - 1)
-
-  const { data, count } = await query
-  const rows = (data ?? []) as Array<{
-    id: string
-    user_id: string
-    comentario: string | null
-    eixo_dificuldade: string | null
-    intensidade_percebida: number | null
-    ajuste_aceito: boolean
-    created_at: string
-    session: { data?: string } | null
-  }>
-
-  // Perfis das alunas (nome/email) numa tacada.
-  const ids = Array.from(new Set(rows.map((r) => r.user_id)))
-  const nomeMap = new Map<string, { nome: string | null; email: string | null }>()
-  if (ids.length) {
-    const { data: profs } = await admin.from('profiles').select('id, nome, email').in('id', ids)
-    for (const p of profs ?? []) nomeMap.set(p.id as string, { nome: (p.nome as string) ?? null, email: (p.email as string) ?? null })
-  }
-
-  let out: FeedbackRow[] = rows.map((r) => ({
-    id: r.id,
-    user_id: r.user_id,
-    aluna: nomeMap.get(r.user_id)?.nome ?? '—',
-    email: nomeMap.get(r.user_id)?.email ?? null,
-    comentario: r.comentario,
-    eixo_dificuldade: r.eixo_dificuldade,
-    intensidade_percebida: r.intensidade_percebida,
-    ajuste_aceito: r.ajuste_aceito,
-    data_sessao: r.session?.data ?? null,
-    created_at: r.created_at,
-  }))
-
-  // Filtro por aluna (nome/email) — aplicado após o join (client-side).
-  if (opts.q) {
-    const q = opts.q.toLowerCase()
-    out = out.filter((r) => r.aluna.toLowerCase().includes(q) || (r.email ?? '').toLowerCase().includes(q))
-  }
-
-  return { rows: out, total: count ?? 0, page, perPage }
-}
-
-// ---------------------------------------------------------------------
-// Retorno da NOITE (audio_feedback).
-//
-// A aluna avalia a noite, não a faixa — então o resumo é por produto, com o
-// áudio citado só quando a noite teve um só. É isso que diz se o produto
-// está funcionando, e em que noites ele falha.
-// ---------------------------------------------------------------------
-export interface ResumoNoites {
-  modulo: string
-  dormi: number
-  relajo: number
-  naoAjudou: number
-  total: number
-}
-
-export interface NoiteAvaliada {
-  modulo: string
-  data: string
-  resposta: string
-  titulo: string | null
-  comentario: string | null
-  aluna: string | null
-}
-
-export async function getFeedbackDeAudios(): Promise<{
-  resumo: ResumoNoites[]
-  noites: NoiteAvaliada[]
-  total: number
-}> {
-  const admin = createAdminClient()
-
-  const { data, error } = await admin
-    .from('audio_feedback')
-    .select('modulo, data, resposta, comentario, audio:audio_biblioteca(titulo), perfil:profiles(nome, email)')
-    .order('data', { ascending: false })
-    .limit(500)
-
-  if (error || !data) return { resumo: [], noites: [], total: 0 }
-
-  const porModulo = new Map<string, ResumoNoites>()
-  const noites: NoiteAvaliada[] = []
-
-  for (const r of data) {
-    const modulo = r.modulo as string
-    const atual =
-      porModulo.get(modulo) ?? { modulo, dormi: 0, relajo: 0, naoAjudou: 0, total: 0 }
-
-    if (r.resposta === 'dormi') atual.dormi += 1
-    else if (r.resposta === 'relajo') atual.relajo += 1
-    else atual.naoAjudou += 1
-    atual.total += 1
-    porModulo.set(modulo, atual)
-
-    const p = r.perfil as unknown as { nome?: string; email?: string } | null
-    noites.push({
-      modulo,
-      data: r.data as string,
-      resposta: r.resposta as string,
-      titulo: (r.audio as unknown as { titulo?: string })?.titulo ?? null,
-      comentario: ((r.comentario as string) ?? '').trim() || null,
-      aluna: p?.nome ?? p?.email ?? null,
-    })
-  }
-
-  // Quem mais reclamou primeiro: é o produto que precisa de atenção.
-  const resumo = Array.from(porModulo.values()).sort(
-    (a, b) => b.naoAjudou - a.naoAjudou || b.total - a.total,
-  )
-
-  return { resumo, noites, total: data.length }
-}

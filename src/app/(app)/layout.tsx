@@ -1,28 +1,15 @@
-import Link from 'next/link'
 import { BottomNav } from '@/components/layout/BottomNav'
-import { NutriTrialPopup } from '@/components/nutri/NutriTrialPopup'
-import { UserIcon } from '@/components/ui/icons'
 
-// Shell das telas autenticadas: cabeçalho fixo (com acesso permanente ao
-// perfil), container mobile-first e tab bar fixa. A proteção de sessão é
-// feita no middleware; aqui cuidamos do layout.
+// Shell das telas autenticadas do Neuro Miel.
+//
+// Sem cabeçalho global: cada tela traz o seu (a Inicio tem saudação, as
+// internas têm a seta de voltar). Um header fixo por cima disso roubaria
+// uma faixa da tela em celulares pequenos sem dizer nada de novo.
+// A proteção de sessão é do middleware.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-mist-50">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-mist-200 bg-mist-50/90 px-4 py-2.5 backdrop-blur">
-        <Link href="/" className="text-lg font-extrabold text-ink-900">
-          Body<span className="text-brand-500">My</span>
-        </Link>
-        <Link
-          href="/perfil"
-          aria-label="Mi cuenta"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink-700 shadow-card"
-        >
-          <UserIcon width={22} height={22} />
-        </Link>
-      </header>
-      <main className="flex-1 px-4 pb-28 pt-4">{children}</main>
-      <NutriTrialPopup />
+    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-cream-50">
+      <main className="flex-1 pb-28">{children}</main>
       <BottomNav />
     </div>
   )

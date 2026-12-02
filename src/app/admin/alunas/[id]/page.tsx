@@ -14,7 +14,7 @@ export default async function AlunaFichaPage({ params }: { params: { id: string 
   const [ficha, produtos] = await Promise.all([getAlunaFicha(params.id), listProductsSimple()])
   if (!ficha) notFound()
 
-  const { profile, auth, entitlements, streak, aulasConcluidas, totalCheckins, progresso, webhooks, config, alongamento, sessoes, comentarios, variacoes } = ficha
+  const { profile, auth, entitlements, webhooks, neuroMiel: nm } = ficha
 
   return (
     <div className="space-y-6">
@@ -37,62 +37,42 @@ export default async function AlunaFichaPage({ params }: { params: { id: string 
           </section>
 
           <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-slate-700">Progreso</h2>
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div><p className="text-2xl font-bold text-slate-900">{streak.atual}</p><p className="text-xs text-slate-500">racha actual</p></div>
-              <div><p className="text-2xl font-bold text-slate-900">{aulasConcluidas}</p><p className="text-xs text-slate-500">clases completadas</p></div>
-              <div><p className="text-2xl font-bold text-slate-900">{totalCheckins}</p><p className="text-xs text-slate-500">check-ins</p></div>
-            </div>
-            {progresso.length > 0 && (
-              <ul className="mt-4 space-y-1 text-sm">
-                {progresso.map((p, i) => (
-                  <li key={i} className="flex justify-between border-t border-slate-100 py-1">
-                    <span className="text-slate-600">{p.data}</span>
-                    <span className="text-slate-500">
-                      {p.foto_path ? '📷 ' : ''}
-                      {p.medidas ? Object.entries(p.medidas).map(([k, v]) => `${k}:${v}`).join(' ') : ''}
-                      {p.peso ? ` ${p.peso}kg` : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Circuito: configuração atual */}
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-slate-700">Circuito — configuración</h2>
-            {config ? (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <dt className="text-slate-500">Rango de edad</dt><dd className="text-slate-800">{config.faixa_etaria ?? '—'}</dd>
-                <dt className="text-slate-500">Series</dt><dd className="text-slate-800">{config.series}</dd>
-                <dt className="text-slate-500">Descanso</dt><dd className="text-slate-800">{config.descanso_seg}s</dd>
-                <dt className="text-slate-500">Tiempo de ejecución</dt><dd className="text-slate-800">{config.tempo_execucao_seg}s</dd>
-                <dt className="text-slate-500">Etapa</dt><dd className="text-slate-800">Semana {config.semana_atual} · Día {config.dia_atual}</dd>
-                <dt className="text-slate-500">Estiramiento</dt><dd className="text-slate-800">{alongamento.com} con · {alongamento.sem} sin</dd>
-              </dl>
+            <h2 className="mb-3 text-sm font-semibold text-slate-700">Neuro Miel</h2>
+            {nm.inicioEm ? (
+              <>
+                <div className="grid grid-cols-3 gap-3 text-center sm:grid-cols-6">
+                  <div><p className="text-2xl font-bold text-slate-900">{nm.dia ?? '—'}</p><p className="text-xs text-slate-500">día</p></div>
+                  <div><p className="text-2xl font-bold text-slate-900">{nm.racha}</p><p className="text-xs text-slate-500">racha</p></div>
+                  <div><p className="text-2xl font-bold text-slate-900">{nm.diasRegistrados}</p><p className="text-xs text-slate-500">registros</p></div>
+                  <div><p className="text-2xl font-bold text-slate-900">{nm.tareasHechas}</p><p className="text-xs text-slate-500">tareas</p></div>
+                  <div><p className="text-2xl font-bold text-slate-900">{nm.ejerciciosHechos}</p><p className="text-xs text-slate-500">ejercicios</p></div>
+                  <div><p className="text-2xl font-bold text-slate-900">{nm.frascosPreparados}</p><p className="text-xs text-slate-500">frascos</p></div>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">Empezó el {nm.inicioEm}</p>
+              </>
             ) : (
-              <p className="text-sm text-slate-400">Todavía no inició el circuito.</p>
+              <p className="text-sm text-slate-400">Todavía no empezó el protocolo.</p>
             )}
-          </section>
 
-          {/* Circuito: histórico de sessões */}
-          <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="mb-2 text-sm font-semibold text-slate-700">Sesiones recientes</h2>
-            {sessoes.length === 0 ? (
-              <p className="text-sm text-slate-400">Todavía no hay sesiones.</p>
-            ) : (
-              <table className="w-full text-sm">
+            {nm.registros.length > 0 && (
+              <table className="mt-4 w-full text-sm">
                 <thead className="text-left text-slate-500">
-                  <tr><th className="py-1 font-medium">Fecha</th><th className="py-1 font-medium">Sem/Día</th><th className="py-1 font-medium">Series/Desc.</th><th className="py-1 font-medium">Completa</th></tr>
+                  <tr>
+                    <th className="py-1 font-medium">Fecha</th>
+                    <th className="py-1 font-medium">Ánimo</th>
+                    <th className="py-1 font-medium">Ene/Enf/Sue</th>
+                    <th className="py-1 font-medium">Tareas</th>
+                  </tr>
                 </thead>
                 <tbody>
-                  {sessoes.map((s, i) => (
-                    <tr key={i} className="border-t border-slate-100">
-                      <td className="py-1.5 text-slate-700">{s.data}</td>
-                      <td className="py-1.5 text-slate-600">S{s.semana}·D{s.dia}</td>
-                      <td className="py-1.5 text-slate-600">{s.series_usadas ?? '—'} / {s.descanso_usado ?? '—'}s</td>
-                      <td className="py-1.5">{s.completa ? <span className="text-emerald-700">sí</span> : <span className="text-slate-400">no</span>}</td>
+                  {nm.registros.map((r) => (
+                    <tr key={r.fecha} className="border-t border-slate-100">
+                      <td className="py-1.5 text-slate-700">{r.fecha}</td>
+                      <td className="py-1.5 text-slate-600">{r.animo ?? '—'}</td>
+                      <td className="py-1.5 text-slate-600">
+                        {r.energia ?? '—'} / {r.enfoque ?? '—'} / {r.sueno ?? '—'}
+                      </td>
+                      <td className="py-1.5 text-slate-600">{r.tareas?.length ?? 0}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -100,40 +80,24 @@ export default async function AlunaFichaPage({ params }: { params: { id: string 
             )}
           </section>
 
-          {/* Circuito: comentários da aluna */}
           <section className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="mb-2 text-sm font-semibold text-slate-700">Comentarios</h2>
-            {comentarios.length === 0 ? (
-              <p className="text-sm text-slate-400">No hay comentarios.</p>
+            <h2 className="mb-2 text-sm font-semibold text-slate-700">Chat</h2>
+            {nm.mensagens.length === 0 ? (
+              <p className="text-sm text-slate-400">Sin mensajes.</p>
             ) : (
               <ul className="space-y-2">
-                {comentarios.map((c, i) => (
+                {nm.mensagens.map((m, i) => (
                   <li key={i} className="border-t border-slate-100 pt-2 text-sm">
-                    <p className="text-slate-800">{c.comentario}</p>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {fmt(c.created_at)}
-                      {c.intensidade_percebida ? ` · intensidad ${c.intensidade_percebida}/6` : ''}
-                      {c.eixo_dificuldade ? ` · ${c.eixo_dificuldade}` : ''}
+                    <p className="text-slate-800">
+                      <span className="mr-1 text-xs font-semibold uppercase text-slate-400">{m.autor}</span>
+                      {m.texto}
                     </p>
+                    <p className="mt-0.5 text-xs text-slate-400">{fmt(m.created_at)}</p>
                   </li>
                 ))}
               </ul>
             )}
           </section>
-
-          {/* Circuito: variações escolhidas */}
-          {variacoes.length > 0 && (
-            <section className="rounded-lg border border-slate-200 bg-white p-4">
-              <h2 className="mb-2 text-sm font-semibold text-slate-700">Variaciones por ejercicio</h2>
-              <div className="flex flex-wrap gap-1.5">
-                {variacoes.map((v, i) => (
-                  <span key={i} className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
-                    {v.nome}: <span className="font-semibold">v{v.nivel}</span>
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
 
           <section className="rounded-lg border border-slate-200 bg-white p-4">
             <h2 className="mb-2 text-sm font-semibold text-slate-700">Accesos</h2>

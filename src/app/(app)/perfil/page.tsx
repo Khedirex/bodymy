@@ -7,7 +7,7 @@ import { InstallInstructions } from '@/components/pwa/InstallInstructions'
 import { UserIcon } from '@/components/ui/icons'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Perfil — BodyMy' }
+export const metadata = { title: 'Perfil — Neuro Miel' }
 
 // Suporte por e-mail (por enquanto). Ajuste conforme o negócio.
 const SUPORTE_EMAIL = 'soporte@bodymy.online'
@@ -21,7 +21,7 @@ export default async function PerfilPage() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-500">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-honey-100 text-honey-500">
           <UserIcon width={28} height={28} />
         </div>
         <div>
@@ -36,7 +36,7 @@ export default async function PerfilPage() {
       <section>
         <h2 className="section-title mb-2">Tus accesos</h2>
         {acessos.length === 0 ? (
-          <p className="rounded-2xl bg-mist-100 p-4 text-sm text-ink-700">
+          <p className="rounded-2xl bg-cream-100 p-4 text-sm text-ink-700">
             Todavía no tienes programas liberados.
           </p>
         ) : (
@@ -61,7 +61,7 @@ export default async function PerfilPage() {
 
       {/* Instalar o app */}
       <section id="instalar">
-        <h2 className="section-title mb-2">Instalar BodyMy</h2>
+        <h2 className="section-title mb-2">Instalar Neuro Miel</h2>
         <InstallInstructions />
       </section>
 
@@ -81,7 +81,7 @@ export default async function PerfilPage() {
 
       <SignOutButton />
 
-      <p className="pb-4 text-center text-xs text-ink-700/50">BodyMy · hecho con 🤍</p>
+      <p className="pb-4 text-center text-xs text-ink-700/50">Neuro Miel · 21 días para tu claridad mental</p>
     </div>
   )
 }

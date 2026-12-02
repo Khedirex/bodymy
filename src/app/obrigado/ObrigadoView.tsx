@@ -110,7 +110,7 @@ export function ObrigadoView({
       aria-disabled={!podeEntrar}
       tabIndex={podeEntrar ? undefined : -1}
       className={`flex min-h-[52px] w-full items-center justify-center rounded-2xl px-5 text-lg font-extrabold text-white transition ${
-        podeEntrar ? 'bg-brand-400' : 'pointer-events-none bg-brand-400/50'
+        podeEntrar ? 'bg-honey-400' : 'pointer-events-none bg-honey-400/50'
       }`}
     >
       {podeEntrar ? label : 'Liberando acceso…'}
@@ -121,7 +121,7 @@ export function ObrigadoView({
     <div className="mx-auto max-w-md px-5 py-8 text-[17px] leading-relaxed">
       {/* Topo — confirmação */}
       <header className="text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-brand-400 text-3xl">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-honey-400 text-3xl">
           <span aria-hidden>🎉</span>
         </div>
         <h1 className="text-2xl font-extrabold text-ink-900">¡Compra confirmada!</h1>
@@ -142,7 +142,7 @@ export function ObrigadoView({
             <a
               href={guia.url}
               download={guia.arquivo}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-400 px-5 text-lg font-extrabold text-white"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-honey-400 px-5 text-lg font-extrabold text-ink-900"
             >
               <span aria-hidden>⬇️</span> Descargar el guía (PDF)
             </a>
@@ -153,12 +153,12 @@ export function ObrigadoView({
       {/* Estado de liberação do acesso */}
       <section className="mt-6" aria-live="polite">
         {status === 'verificando' ? (
-          <div className="rounded-3xl bg-mist-100 p-5 text-center">
+          <div className="rounded-3xl bg-cream-100 p-5 text-center">
             <p className="font-bold text-ink-900">Liberando tu acceso…</p>
             {email ? <p className="mt-1 text-sm text-ink-700">para <strong>{email}</strong></p> : null}
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white">
               <div
-                className="h-full rounded-full bg-brand-400 transition-all duration-700 ease-out"
+                className="h-full rounded-full bg-honey-400 transition-all duration-700 ease-out"
                 style={{ width: `${progresso}%` }}
               />
             </div>
@@ -223,7 +223,7 @@ export function ObrigadoView({
             <button
               onClick={reenviarAcesso}
               disabled={reenvio === 'enviando'}
-              className="text-sm font-bold text-brand-600 underline disabled:opacity-60"
+              className="text-sm font-bold text-honey-600 underline disabled:opacity-60"
             >
               {reenvio === 'enviando' ? 'Enviando…' : '¿No te llegó nada? Reenviar mi correo de acceso'}
             </button>
@@ -243,20 +243,20 @@ export function ObrigadoView({
       {/* Rodapé — suporte */}
       <a
         href={`mailto:${suporteEmail}`}
-        className="mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-mist-200 bg-white px-5 text-base font-bold text-ink-800"
+        className="mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-cream-200 bg-white px-5 text-base font-bold text-ink-800"
       >
         <span aria-hidden>✉️</span> ¿Necesitas ayuda? Escríbenos a {suporteEmail}
       </a>
-      <p className="mt-6 pb-2 text-center text-xs text-ink-700/50">BodyMy · hecho con 🤍</p>
+      <p className="mt-6 pb-2 text-center text-xs text-ink-700/50">Neuro Miel · 21 días para tu claridad mental</p>
     </div>
   )
 }
 
 function StepCard({ numero, titulo, children }: { numero: number; titulo: string; children: ReactNode }) {
   return (
-    <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-mist-200">
+    <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-cream-200">
       <div className="mb-2 flex items-center gap-3">
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-brand-400 text-lg font-extrabold text-white">
+        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-honey-400 text-lg font-extrabold text-ink-900">
           {numero}
         </span>
         <h2 className="text-lg font-extrabold text-ink-900">{titulo}</h2>

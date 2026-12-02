@@ -1,13 +1,13 @@
 {
-  "name": "BodyMy",
-  "short_name": "BodyMy",
-  "description": "Tu programa de movimiento y bienestar, a tu ritmo.",
+  "name": "Neuro Miel",
+  "short_name": "Neuro Miel",
+  "description": "Tu protocolo de 21 días para la claridad mental.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAFAFB",
-  "theme_color": "#7550AD",
+  "background_color": "#FDF8F0",
+  "theme_color": "#2D5440",
   "lang": "es",
   "icons": [
     {
