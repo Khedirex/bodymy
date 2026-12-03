@@ -50,6 +50,20 @@ export default async function ObrigadoPage({
           ? 'Tu protocolo de 21 días ya está montado: la rutina del día, la receta del frasco y los ejercicios mentales.'
           : undefined
       }
+      // O PDF fica disponível AQUI, antes do login — é o único momento em
+      // que ela já pagou e ainda não tem conta. Se o e-mail de acesso
+      // atrasar, ela sai desta página com a receita e o passo a passo na
+      // mão em vez de sair sem nada.
+      guia={
+        ehNeuroMiel
+          ? {
+              url: '/guias/neuro-miel-guia-de-acceso.pdf',
+              arquivo: 'neuro-miel-guia-de-acceso.pdf',
+              titulo: 'Tu guía de acceso en PDF',
+              ondeNoApp: 'El día a día lo sigues en la app, en "Mi protocolo".',
+            }
+          : undefined
+      }
     />
   )
 }

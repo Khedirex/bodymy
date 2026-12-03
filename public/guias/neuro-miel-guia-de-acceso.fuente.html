@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* Paleta idêntica à do app (tailwind.config.ts). Valores literais
+     porque um PDF não roda CSS compilado. */
+  :root{
+    --cream-50:#FDF8F0; --cream-100:#FBF1E3; --cream-200:#F5E6D3; --cream-300:#EBD9C2;
+    --honey-50:#FEF6E7; --honey-100:#FCEBC8; --honey-300:#F3C456; --honey-400:#E9A82A;
+    --honey-500:#D99114; --honey-600:#B9770C; --honey-700:#8F5B08;
+    --forest-50:#EDF3EE; --forest-100:#DCE8DE; --forest-500:#3A6B4C; --forest-600:#2D5440; --forest-700:#1F3C2E;
+    --ink-500:#8A7E6E; --ink-700:#5C5346; --ink-900:#2B2318;
+  }
+  @page{ size:A4; margin:0; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:'Inter','Helvetica Neue',Arial,sans-serif;
+    color:var(--ink-900); background:#fff;
+    font-size:11.5pt; line-height:1.55;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  h1,h2,h3{ font-family:'Lora',Georgia,serif; margin:0; }
+
+  .page{
+    width:210mm; height:297mm; padding:18mm 17mm 26mm;
+    page-break-after:always; position:relative; overflow:hidden;
+    background:var(--cream-50);
+  }
+  .page:last-child{ page-break-after:auto; }
+
+  /* ---------- portada ---------- */
+  .cover{ background:var(--forest-600); color:#fff; display:flex; flex-direction:column; }
+  .cover h1{ font-size:40pt; line-height:1.05; margin-top:8mm; }
+  .cover .sub{ font-size:14pt; color:var(--forest-100); margin-top:4mm; max-width:120mm; }
+  .cover .badge{
+    display:inline-block; background:var(--honey-400); color:var(--ink-900);
+    font-weight:700; font-size:10pt; letter-spacing:.08em; text-transform:uppercase;
+    padding:3mm 6mm; border-radius:99px;
+  }
+  .cover-foot{ margin-top:auto; }
+  .cover-foot .line{ height:1px; background:rgba(255,255,255,.22); margin-bottom:6mm; }
+  .cover-foot p{ margin:0; color:var(--forest-100); font-size:10.5pt; }
+
+  /* ---------- cabeçalho das páginas internas ---------- */
+  .head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:9mm; }
+  .head .mark{ display:flex; align-items:center; gap:3mm; }
+  .head .mark span{ font-family:'Lora',Georgia,serif; font-size:13pt; font-weight:700; color:var(--forest-600); }
+  .head .mark span em{ font-style:normal; color:var(--honey-600); }
+  .head .num{ font-size:9.5pt; color:var(--ink-500); font-weight:600; }
+
+  h2{ font-size:22pt; line-height:1.15; margin-bottom:3mm; }
+  h3{ font-size:13.5pt; margin-bottom:2mm; }
+  p{ margin:0 0 3.5mm; }
+  .lead{ color:var(--ink-700); font-size:12pt; margin-bottom:7mm; }
+
+  .card{
+    background:#fff; border-radius:5mm; padding:7mm;
+    box-shadow:0 1mm 3mm rgba(43,35,24,.07); margin-bottom:6mm;
+  }
+  .card.honey{ background:var(--honey-50); box-shadow:none; border:.4mm solid var(--honey-300); }
+  .card.forest{ background:var(--forest-600); color:#fff; box-shadow:none; }
+  .card.forest h3{ color:#fff; }
+  .card.forest p{ color:var(--forest-100); }
+
+  .url{
+    font-family:'Inter',sans-serif; font-weight:700; font-size:16pt;
+    color:var(--honey-700); word-break:break-all; letter-spacing:-.01em;
+  }
+
+  ol.steps{ counter-reset:s; list-style:none; padding:0; margin:0; }
+  ol.steps li{ counter-increment:s; position:relative; padding-left:11mm; margin-bottom:4.5mm; }
+  ol.steps li::before{
+    content:counter(s); position:absolute; left:0; top:-.5mm;
+    width:7.5mm; height:7.5mm; border-radius:99px;
+    background:var(--honey-100); color:var(--honey-700);
+    font-family:'Lora',serif; font-weight:700; font-size:11pt;
+    display:flex; align-items:center; justify-content:center;
+  }
+  ol.steps li > b:first-child{ display:block; }
+  ol.steps li span{ color:var(--ink-700); font-size:10.5pt; }
+
+  ul.plain{ list-style:none; padding:0; margin:0; }
+  ul.plain li{ position:relative; padding-left:6mm; margin-bottom:2.5mm; color:var(--ink-700); }
+  ul.plain li::before{
+    content:''; position:absolute; left:0; top:2.6mm;
+    width:2.2mm; height:2.2mm; border-radius:99px; background:var(--honey-400);
+  }
+
+  .fases{ display:flex; gap:4mm; }
+  .fase{ flex:1; background:#fff; border-radius:4mm; padding:5mm; box-shadow:0 1mm 3mm rgba(43,35,24,.07); }
+  .fase .n{
+    width:8mm; height:8mm; border-radius:2.5mm; background:var(--honey-400); color:var(--ink-900);
+    font-family:'Lora',serif; font-weight:700; font-size:12pt;
+    display:flex; align-items:center; justify-content:center; margin-bottom:3mm;
+  }
+  .fase h3{ font-size:12pt; }
+  .fase .dias{ font-size:9pt; font-weight:700; color:var(--ink-500); text-transform:uppercase; letter-spacing:.06em; margin-bottom:1.5mm; }
+  .fase p{ font-size:10pt; color:var(--ink-700); margin:0; }
+
+  table.rutina{ width:100%; border-collapse:collapse; }
+  table.rutina td{ padding:3mm 0; border-top:.3mm solid var(--cream-300); vertical-align:top; }
+  table.rutina tr:first-child td{ border-top:none; }
+  table.rutina .momento{ width:38mm; font-size:9.5pt; font-weight:700; color:var(--honey-700); text-transform:uppercase; letter-spacing:.05em; }
+
+  .ingr{ display:flex; gap:4mm; margin-bottom:3mm; align-items:baseline; }
+  .ingr b{ width:22mm; flex:none; }
+  .ingr span{ color:var(--ink-700); }
+
+  .foot{
+    position:absolute; left:17mm; right:17mm; bottom:12mm;
+    font-size:9pt; color:var(--ink-500); border-top:.3mm solid var(--cream-300); padding-top:3mm;
+    display:flex; justify-content:space-between;
+  }
+  .nota{ font-size:9.5pt; color:var(--ink-500); }
+
+  /* A página da receita é a mais densa: encostava no rodapé por 3-4mm.
+     Aperta só ela, em vez de afrouxar o espaçamento do livro inteiro. */
+  .tight .lead{ margin-bottom:5mm; }
+  .tight .card{ padding:6mm; margin-bottom:5mm; }
+  .tight ol.steps li{ margin-bottom:3.5mm; }
+  .tight .ingr{ margin-bottom:2.5mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. PORTADA ============ -->
+<section class="page cover">
+  <svg width="84" height="92" viewBox="0 0 60 66" fill="none">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3C456"/><stop offset="100%" stop-color="#D99114"/>
+    </linearGradient></defs>
+    <path d="M30 2 L55 16.5 L55 45.5 L30 60 L5 45.5 L5 16.5 Z" fill="url(#g)"/>
+    <path d="M30 14 L30 48" stroke="#FDF8F0" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#FDF8F0">
+      <ellipse cx="22" cy="20" rx="7.5" ry="3" transform="rotate(-30 22 20)"/><ellipse cx="38" cy="20" rx="7.5" ry="3" transform="rotate(30 38 20)"/>
+      <ellipse cx="22" cy="27" rx="7.5" ry="3" transform="rotate(-30 22 27)"/><ellipse cx="38" cy="27" rx="7.5" ry="3" transform="rotate(30 38 27)"/>
+      <ellipse cx="22" cy="34" rx="7.5" ry="3" transform="rotate(-30 22 34)"/><ellipse cx="38" cy="34" rx="7.5" ry="3" transform="rotate(30 38 34)"/>
+      <ellipse cx="22" cy="41" rx="7.5" ry="3" transform="rotate(-30 22 41)"/><ellipse cx="38" cy="41" rx="7.5" ry="3" transform="rotate(30 38 41)"/>
+    </g>
+  </svg>
+
+  <h1>Neuro Miel</h1>
+  <p class="sub">Protocolo de miel y romero.<br>21 días, 15 minutos al día.</p>
+
+  <div style="margin-top:12mm"><span class="badge">Guía de acceso</span></div>
+
+  <div class="cover-foot">
+    <div class="line"></div>
+    <p><b style="color:#fff">Tu app está lista.</b> En la página siguiente tienes el enlace,
+       cómo entrar la primera vez y cómo dejarla instalada en tu celular.</p>
+  </div>
+</section>
+
+<!-- ============ 2. CÓMO ENTRAR ============ -->
+<section class="page">
+  <div class="head">
+    <div class="mark">
+      <svg width="20" height="22" viewBox="0 0 60 66" fill="none">
+        <path d="M30 2 L55 16.5 L55 45.5 L30 60 L5 45.5 L5 16.5 Z" fill="#E9A82A"/>
+        <path d="M30 14 L30 48" stroke="#FDF8F0" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Neuro <em>Miel</em></span>
+    </div>
+    <div class="num">1 · Cómo entrar</div>
+  </div>
+
+  <h2>Entra a tu app</h2>
+  <p class="lead">No se descarga de ninguna tienda: se abre en el navegador de tu
+     celular y se queda en tu pantalla de inicio como cualquier otra app.</p>
+
+  <div class="card honey">
+    <h3 style="color:var(--honey-700);font-size:11pt;text-transform:uppercase;letter-spacing:.06em">Tu dirección</h3>
+    <p class="url" style="margin:2mm 0 0">app.bodymy.online</p>
+  </div>
+
+  <div class="card">
+    <h3>La primera vez</h3>
+    <ol class="steps" style="margin-top:4mm">
+      <li><b>Revisa tu correo.</b>
+        <span>Al comprar te enviamos un mensaje con un botón de acceso directo. Un toque y entras, sin contraseña.</span></li>
+      <li><b>¿No llegó? Entra por la dirección de arriba.</b>
+        <span>Escribe el <b>mismo correo que usaste en la compra</b> y toca “Enviar código”.</span></li>
+      <li><b>Escribe el código de 6 dígitos.</b>
+        <span>Llega a tu correo en segundos. Lo escribes en la misma pantalla, sin salir de la app.</span></li>
+      <li><b>Listo: empiezas en el día 1.</b>
+        <span>Si quieres, después puedes crear una contraseña en “Mi cuenta”.</span></li>
+    </ol>
+    <p class="nota" style="margin:5mm 0 0">Revisa la carpeta de spam o promociones si el correo tarda.</p>
+  </div>
+
+  <div class="foot"><span>Neuro Miel · Guía de acceso</span><span>2</span></div>
+</section>
+
+<!-- ============ 2b. INSTALAR + QUÉ HAY ============ -->
+<section class="page">
+  <div class="head">
+    <div class="mark">
+      <svg width="20" height="22" viewBox="0 0 60 66" fill="none">
+        <path d="M30 2 L55 16.5 L55 45.5 L30 60 L5 45.5 L5 16.5 Z" fill="#E9A82A"/>
+        <path d="M30 14 L30 48" stroke="#FDF8F0" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Neuro <em>Miel</em></span>
+    </div>
+    <div class="num">2 · Tu app</div>
+  </div>
+
+  <h2>Déjala a mano</h2>
+  <p class="lead">Instalada en la pantalla de inicio se abre con un toque,
+     sin buscar el enlace cada mañana.</p>
+
+  <div class="card">
+    <h3>Cómo instalarla</h3>
+    <table class="rutina">
+      <tr>
+        <td class="momento">iPhone · Safari</td>
+        <td>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba) y elige
+            <b>“Añadir a pantalla de inicio”</b>.</td>
+      </tr>
+      <tr>
+        <td class="momento">Android · Chrome</td>
+        <td>Toca los <b>tres puntos</b> arriba a la derecha y elige
+            <b>“Instalar aplicación”</b> o <b>“Añadir a pantalla principal”</b>.</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card forest">
+    <h3>Lo que encuentras dentro</h3>
+    <ul class="plain" style="margin-top:3mm">
+      <li style="color:var(--forest-100)"><b style="color:#fff">Mi protocolo</b> — las 3 fases y la rutina del día, para marcar</li>
+      <li style="color:var(--forest-100)"><b style="color:#fff">Receta</b> — el frasco paso a paso, y el aviso cuando toca preparar el siguiente</li>
+      <li style="color:var(--forest-100)"><b style="color:#fff">Ejercicios mentales</b> — memoria, enfoque y relajación, de 4 a 10 minutos</li>
+      <li style="color:var(--forest-100)"><b style="color:#fff">Seguimiento diario</b> — tu energía, enfoque y calidad del sueño</li>
+      <li style="color:var(--forest-100)"><b style="color:#fff">Calendario y progreso</b> — tu racha y tu índice de claridad mental</li>
+      <li style="color:var(--forest-100)"><b style="color:#fff">Soporte en vivo y chat</b> — sesiones con especialista y respuestas a tus dudas</li>
+      <li style="color:var(--forest-100)"><b style="color:#fff">Extras</b> — las variaciones de la receta, el recetario y la lista de compras</li>
+    </ul>
+  </div>
+
+  <div class="foot"><span>Neuro Miel · Guía de acceso</span><span>3</span></div>
+</section>
+
+<!-- ============ 3. QUÉ HAY DENTRO ============ -->
+<section class="page">
+  <div class="head">
+    <div class="mark">
+      <svg width="20" height="22" viewBox="0 0 60 66" fill="none">
+        <path d="M30 2 L55 16.5 L55 45.5 L30 60 L5 45.5 L5 16.5 Z" fill="#E9A82A"/>
+        <path d="M30 14 L30 48" stroke="#FDF8F0" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Neuro <em>Miel</em></span>
+    </div>
+    <div class="num">3 · El protocolo</div>
+  </div>
+
+  <h2>21 días, en 3 fases</h2>
+  <p class="lead">Cada día son cuatro pasos sencillos, unos 15 minutos en total.
+     La app te muestra solo lo de hoy y guarda tu avance.</p>
+
+  <div class="fases" style="margin-bottom:7mm">
+    <div class="fase">
+      <div class="n">1</div>
+      <div class="dias">Días 1–7</div>
+      <h3>Activación</h3>
+      <p>Tu cuerpo empieza a recibir la miel con romero cada mañana.</p>
+    </div>
+    <div class="fase">
+      <div class="n">2</div>
+      <div class="dias">Días 8–14</div>
+      <h3>Enfoque</h3>
+      <p>La memoria entra en juego: ejercicios cortos, todos los días.</p>
+    </div>
+    <div class="fase">
+      <div class="n">3</div>
+      <div class="dias">Días 15–21</div>
+      <h3>Claridad</h3>
+      <p>Todo junto y sostenido — es cuando se nota de verdad.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Tu rutina diaria</h3>
+    <table class="rutina" style="margin-top:3mm">
+      <tr><td class="momento">Mañana · en ayunas</td><td><b>1 cucharada de Neuro Miel con romero</b><br>
+        <span class="nota">Antes de cualquier otra cosa.</span></td></tr>
+      <tr><td class="momento">Mediodía</td><td><b>Ejercicio de memoria · 10 min</b><br>
+        <span class="nota">En la Fase 1 es una caminata corta al aire libre.</span></td></tr>
+      <tr><td class="momento">Durante el día</td><td><b>Hidratación · 8 vasos de agua</b></td></tr>
+      <tr><td class="momento">Noche</td><td><b>Respiración 4-7-8 antes de dormir</b><br>
+        <span class="nota">En la Fase 3 se suma el diario de claridad.</span></td></tr>
+    </table>
+  </div>
+
+  <div class="foot"><span>Neuro Miel · Guía de acceso</span><span>4</span></div>
+</section>
+
+<!-- ============ 4. LA RECETA ============ -->
+<section class="page tight">
+  <div class="head">
+    <div class="mark">
+      <svg width="20" height="22" viewBox="0 0 60 66" fill="none">
+        <path d="M30 2 L55 16.5 L55 45.5 L30 60 L5 45.5 L5 16.5 Z" fill="#E9A82A"/>
+        <path d="M30 14 L30 48" stroke="#FDF8F0" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Neuro <em>Miel</em></span>
+    </div>
+    <div class="num">4 · La receta</div>
+  </div>
+
+  <h2>Neuro Miel con romero</h2>
+  <p class="lead">Un frasco rinde 7 días. Son 10 minutos de preparación
+     y 24 horas de reposo antes de la primera cucharada.</p>
+
+  <div class="card">
+    <h3>Ingredientes</h3>
+    <div style="margin-top:4mm">
+      <div class="ingr"><b>250 g</b><span>de miel pura de abeja</span></div>
+      <div class="ingr"><b>2 ramas</b><span>de romero fresco</span></div>
+      <div class="ingr"><b>1</b><span>frasco de vidrio limpio y seco</span></div>
+      <div class="ingr"><b>1</b><span>cuchara de madera</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Preparación</h3>
+    <ol class="steps" style="margin-top:4mm">
+      <li><b>Lava y seca bien el romero.</b>
+        <span>Retira las hojas de las ramas y déjalas secar por completo sobre un paño limpio.</span></li>
+      <li><b>Coloca el romero en el frasco.</b>
+        <span>Pon las hojas en el fondo del frasco de vidrio, sin apretarlas.</span></li>
+      <li><b>Cubre con la miel.</b>
+        <span>Vierte los 250 g despacio, hasta cubrir todo el romero. Remueve con la cuchara de madera para soltar el aire.</span></li>
+      <li><b>Reposa 24 horas.</b>
+        <span>Tapa el frasco y déjalo en un lugar fresco y oscuro. Al día siguiente ya puedes tomar tu primera cucharada en ayunas.</span></li>
+    </ol>
+  </div>
+
+  <div class="card honey">
+    <h3 style="color:var(--honey-700)">En la app, además</h3>
+    <p style="margin:2mm 0 0">Las variaciones con <b>canela</b>, <b>limón</b> y <b>jengibre</b>,
+       cada una con sus tiempos de reposo, y la <b>lista de compras</b> completa
+       para las tres semanas.</p>
+  </div>
+
+  <div class="foot"><span>Neuro Miel · Guía de acceso</span><span>5</span></div>
+</section>
+
+<!-- ============ 5. SOPORTE ============ -->
+<section class="page">
+  <div class="head">
+    <div class="mark">
+      <svg width="20" height="22" viewBox="0 0 60 66" fill="none">
+        <path d="M30 2 L55 16.5 L55 45.5 L30 60 L5 45.5 L5 16.5 Z" fill="#E9A82A"/>
+        <path d="M30 14 L30 48" stroke="#FDF8F0" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Neuro <em>Miel</em></span>
+    </div>
+    <div class="num">5 · Soporte</div>
+  </div>
+
+  <h2>¿Dudas? Estamos contigo</h2>
+  <p class="lead">Dentro de la app tienes el chat con el Equipo Neuro Miel:
+     escribes y te respondemos ahí mismo.</p>
+
+  <div class="card">
+    <h3>Si no puedes entrar</h3>
+    <ul class="plain" style="margin-top:3mm">
+      <li>Usa el <b>mismo correo de la compra</b>. Es con ese correo que se creó tu acceso.</li>
+      <li>Revisa <b>spam y promociones</b>: el código de 6 dígitos a veces cae ahí.</li>
+      <li>Si acabas de comprar, puede tardar <b>unos minutos</b> en activarse.</li>
+      <li>Si después de eso sigue sin abrir, escríbenos y lo resolvemos contigo.</li>
+    </ul>
+  </div>
+
+  <div class="card forest">
+    <h3>Escríbenos</h3>
+    <p style="font-size:14pt;font-weight:700;color:#fff;margin:3mm 0 1mm">soporte@bodymy.online</p>
+    <p style="margin:0">Cuéntanos tu nombre y el correo que usaste en la compra.</p>
+  </div>
+
+  <div style="margin-top:auto"></div>
+
+  <div class="card" style="background:var(--cream-100);box-shadow:none">
+    <p class="nota" style="margin:0">
+      <b style="color:var(--ink-900)">Aviso.</b> Neuro Miel es contenido educativo de
+      bienestar y hábitos. <b>No sustituye la orientación médica.</b> Si tomas
+      medicamentos, estás embarazada, tienes diabetes o cualquier condición de
+      salud, consulta a tu médico antes de empezar. La miel no debe darse a
+      menores de 1 año.
+    </p>
+  </div>
+
+  <div class="foot"><span>Neuro Miel · Guía de acceso</span><span>6</span></div>
+</section>
+
+</body>
+</html>

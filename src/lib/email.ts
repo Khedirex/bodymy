@@ -139,6 +139,11 @@ function guiaDoProduto(produtoSlug: string | undefined): GuiaEmail | undefined {
   if (produtoSlug === NM_PRODUCT_SLUG) {
     return {
       emoji: '\u{1F36F}',
+      // O mesmo PDF que a Hotmart exige como "conteúdo do produto". Vale
+      // no e-mail também: é onde ela procura quando o acesso falha e o
+      // chat do app, que seria o caminho natural, está do outro lado da
+      // porta trancada.
+      pdfUrl: `${env.appUrl}/guias/neuro-miel-guia-de-acceso.pdf`,
       itens: [
         'Tu <strong>protocolo de 21 días</strong>, un día a la vez — unos 15 minutos',
         'La <strong>receta del frasco</strong> paso a paso, y el aviso cuando toque preparar el siguiente',
