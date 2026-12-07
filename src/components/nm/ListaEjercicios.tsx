@@ -2,10 +2,27 @@
 
 import { useOptimistic, useState, useTransition } from 'react'
 import Link from 'next/link'
+import { esInteractivo } from '@/lib/nm/ejercicios'
 import { CATEGORIAS, type CategoriaSlug, type Ejercicio } from '@/lib/nm/ejercicios'
-import { BrainIcon, SparkleIcon, WindIcon, BookIcon, CheckIcon, PlayIcon } from '@/components/ui/icons'
+import {
+  BrainIcon,
+  SparkleIcon,
+  WindIcon,
+  BookIcon,
+  CheckIcon,
+  PlayIcon,
+  PulseIcon,
+  UserIcon,
+} from '@/components/ui/icons'
 
-const ICONES = { brain: BrainIcon, sparkle: SparkleIcon, wind: WindIcon, book: BookIcon } as const
+const ICONES = {
+  brain: BrainIcon,
+  sparkle: SparkleIcon,
+  wind: WindIcon,
+  book: BookIcon,
+  pulse: PulseIcon,
+  user: UserIcon,
+} as const
 
 // Os filtros + a sessão de hoje.
 //
@@ -157,17 +174,32 @@ function ItemEjercicio({
         </span>
       </Link>
 
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-pressed={hecho}
-        aria-label={hecho ? `Desmarcar ${e.titulo}` : `Marcar ${e.titulo} como hecho`}
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
-          hecho ? 'bg-forest-500 text-white' : 'bg-honey-400 text-ink-900'
-        }`}
-      >
-        {hecho ? <CheckIcon width={20} height={20} /> : <PlayIcon width={18} height={18} />}
-      </button>
+      {/* Interativo não se "marca": abre e joga. Deixar o atalho de
+          marcar aqui faria a pontuação ser opcional, e sem pontuação não
+          há escada de dificuldade — que é o que torna isto treino. */}
+      {esInteractivo(e) ? (
+        <Link
+          href={`/ejercicios/${e.slug}`}
+          aria-label={hecho ? `Repetir ${e.titulo}` : `Empezar ${e.titulo}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
+            hecho ? 'bg-forest-500 text-white' : 'bg-honey-400 text-ink-900'
+          }`}
+        >
+          {hecho ? <CheckIcon width={20} height={20} /> : <PlayIcon width={18} height={18} />}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-pressed={hecho}
+          aria-label={hecho ? `Desmarcar ${e.titulo}` : `Marcar ${e.titulo} como hecho`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
+            hecho ? 'bg-forest-500 text-white' : 'bg-honey-400 text-ink-900'
+          }`}
+        >
+          {hecho ? <CheckIcon width={20} height={20} /> : <PlayIcon width={18} height={18} />}
+        </button>
+      )}
     </li>
   )
 }

@@ -263,6 +263,56 @@ export const getEjerciciosDelDia = cache(
   },
 )
 
+/** O nível atual de cada exercício interativo desta aluna. */
+export const getNiveles = cache(async (userId: string): Promise<Record<string, number>> => {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('nm_ejercicio_nivel')
+    .select('ejercicio, nivel')
+    .eq('user_id', userId)
+
+  if (error) {
+    captureException(new Error(`[nm.getNiveles] ${error.message}`), { userId })
+    return {}
+  }
+  // Exercício sem linha ainda começa no 1 — quem nunca jogou está no
+  // primeiro degrau, e inventar isso na tela espalharia o default.
+  return Object.fromEntries((data ?? []).map((r) => [r.ejercicio as string, r.nivel as number]))
+})
+
+/** Os registros de hoje com pontuação, para a lista mostrar o resultado. */
+export const getPuntajesDelDia = cache(
+  async (userId: string, fecha: string): Promise<Record<string, number>> => {
+    const supabase = createClient()
+    const { data } = await supabase
+      .from('nm_ejercicio_log')
+      .select('ejercicio, puntaje')
+      .eq('user_id', userId)
+      .eq('fecha', fecha)
+      .not('puntaje', 'is', null)
+    return Object.fromEntries(
+      (data ?? []).map((r) => [r.ejercicio as string, r.puntaje as number]),
+    )
+  },
+)
+
+/** Cartas de nome-rosto que vencem hoje (ou já venceram). */
+export const getTarjetasPendientes = cache(async (userId: string): Promise<string[]> => {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('nm_tarjeta')
+    .select('tarjeta')
+    .eq('user_id', userId)
+    .lte('proxima_revision', todayISO())
+    .order('proxima_revision', { ascending: true })
+
+  if (error) {
+    captureException(new Error(`[nm.getTarjetasPendientes] ${error.message}`), { userId })
+    return []
+  }
+  return (data ?? []).map((t) => t.tarjeta as string)
+})
+
 /** Os números que alimentam os logros e a tela de progresso. */
 export const getNumeros = cache(async (userId: string): Promise<NumerosProtocolo> => {
   const [estado, registros, ejercicios] = await Promise.all([
