@@ -139,6 +139,10 @@ export default async function InicioPage() {
           </ProgressRing>
         </div>
 
+        {/* Sem frasco nenhum, quem manda é o cartão de primeiro passo logo
+            abaixo. Dois botões para a mesma receita, empilhados, dividem
+            a atenção em vez de somar. */}
+        {estado.frasco.preparadoEm !== null && (
         <Link
           href={estado.frasco.necesitaPreparar ? '/receta' : '/protocolo'}
           className="btn-primary mt-4 w-full"
@@ -157,6 +161,7 @@ export default async function InicioPage() {
             </>
           )}
         </Link>
+        )}
 
         {estado.frasco.preparadoEm && !estado.frasco.necesitaPreparar && (
           <p className="mt-3 text-center text-xs text-forest-100">
