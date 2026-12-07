@@ -92,6 +92,110 @@ export async function getAdminOverview() {
   }
 }
 
+export interface FunilNeuroMiel {
+  compraram: number
+  entraram: number
+  agiram: number
+  linhas: {
+    nome: string | null
+    email: string | null
+    origem: string
+    compraEm: string
+    ultimaVisita: string | null
+    diasVisitados: number
+    diaDoProtocolo: number | null
+    acoes: number
+  }[]
+}
+
+/**
+ * O funil do Neuro Miel: comprou → entrou → fez alguma coisa.
+ *
+ * Existe porque "entrou e não fez nada" era invisível. A primeira
+ * compradora real abriu o app e o protocolo dela ficou em branco por
+ * dias, e não havia como distinguir isso de nunca ter entrado.
+ *
+ * Só compra DE VERDADE: a cortesia dada às compradoras antigas entraria
+ * como 52 vendas e afogaria o número que importa.
+ */
+export async function getFunilNeuroMiel(): Promise<FunilNeuroMiel> {
+  const admin = createAdminClient()
+
+  const { data: produto } = await admin
+    .from('products')
+    .select('id')
+    .eq('slug', 'neuro-miel')
+    .maybeSingle()
+  if (!produto) return { compraram: 0, entraram: 0, agiram: 0, linhas: [] }
+
+  const { data: ents } = await admin
+    .from('entitlements')
+    .select('user_id, origem, created_at, profile:profiles(nome, email)')
+    .eq('product_id', produto.id)
+    .eq('status', 'ativo')
+    .neq('origem', 'bonus')
+    .order('created_at', { ascending: false })
+
+  const ids = (ents ?? []).map((e) => e.user_id as string)
+  if (ids.length === 0) return { compraram: 0, entraram: 0, agiram: 0, linhas: [] }
+
+  const [visitas, protocolos, dias, ejercicios] = await Promise.all([
+    admin.from('nm_visita').select('user_id, fecha').in('user_id', ids),
+    admin.from('nm_protocolo').select('user_id, inicio_em').in('user_id', ids),
+    admin.from('nm_dia').select('user_id, tareas').in('user_id', ids),
+    admin.from('nm_ejercicio_log').select('user_id').in('user_id', ids),
+  ])
+
+  const porUser = <T,>(rows: T[] | null, key: (r: T) => string) => {
+    const m = new Map<string, T[]>()
+    for (const r of rows ?? []) {
+      const k = key(r)
+      m.set(k, [...(m.get(k) ?? []), r])
+    }
+    return m
+  }
+
+  const vis = porUser(visitas.data, (r) => r.user_id as string)
+  const dia = porUser(dias.data, (r) => r.user_id as string)
+  const ejc = porUser(ejercicios.data, (r) => r.user_id as string)
+  const proto = new Map(
+    (protocolos.data ?? []).map((p) => [p.user_id as string, p.inicio_em as string]),
+  )
+
+  const hoje = todayISO()
+
+  const linhas = (ents ?? []).map((e) => {
+    const id = e.user_id as string
+    const perfil = e.profile as unknown as { nome?: string; email?: string } | null
+    const minhasVisitas = (vis.get(id) ?? []).map((v) => v.fecha as string).sort()
+    const inicio = proto.get(id) ?? null
+    const tarefas = (dia.get(id) ?? []).reduce(
+      (s, d) => s + ((d.tareas as string[] | null)?.length ?? 0),
+      0,
+    )
+    return {
+      nome: perfil?.nome ?? null,
+      email: perfil?.email ?? null,
+      origem: e.origem as string,
+      compraEm: e.created_at as string,
+      ultimaVisita: minhasVisitas.length ? minhasVisitas[minhasVisitas.length - 1] : null,
+      diasVisitados: minhasVisitas.length,
+      diaDoProtocolo: inicio ? diffDays(hoje, inicio) + 1 : null,
+      acoes: tarefas + (ejc.get(id) ?? []).length,
+    }
+  })
+
+  return {
+    compraram: linhas.length,
+    // "Entrou" inclui quem só concluiu o onboarding: o protocolo nasce
+    // ali, e isso é prova de que ela chegou — mesmo antes de nm_visita
+    // existir, que é o caso das primeiras compradoras.
+    entraram: linhas.filter((l) => l.diasVisitados > 0 || l.diaDoProtocolo !== null).length,
+    agiram: linhas.filter((l) => l.acoes > 0).length,
+    linhas,
+  }
+}
+
 export interface AlunaRow {
   id: string
   nome: string | null

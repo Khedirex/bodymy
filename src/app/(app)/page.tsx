@@ -7,6 +7,7 @@ import { NM_TOTAL_DIAS, rotinaDoDia } from '@/lib/nm/protocolo'
 import { APP_TZ } from '@/lib/dates'
 import { ProgressRing } from '@/components/nm/ProgressRing'
 import { Logo } from '@/components/nm/Logo'
+import { PrimerPaso } from '@/components/nm/PrimerPaso'
 import { SinAcceso } from '@/components/nm/SinAcceso'
 import { InstallBanner } from '@/components/pwa/InstallBanner'
 import {
@@ -145,7 +146,7 @@ export default async function InicioPage() {
           {estado.frasco.necesitaPreparar ? (
             <>
               <JarIcon width={20} height={20} />
-              Preparar receta
+              {estado.frasco.preparadoEm ? 'Preparar el siguiente' : 'Preparar receta'}
             </>
           ) : (
             <>
@@ -164,6 +165,10 @@ export default async function InicioPage() {
           </p>
         )}
       </section>
+
+      {/* Enquanto não houver um frasco preparado, ele é o assunto da
+          tela. Some sozinho quando ela registra o primeiro. */}
+      {!estado.frasco.preparadoEm && <PrimerPaso />}
 
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">

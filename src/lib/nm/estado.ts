@@ -367,6 +367,34 @@ export const getProgresoEjercicios = cache(
   },
 )
 
+/**
+ * Marca que a aluna abriu o app hoje.
+ *
+ * Chamado do layout autenticado, então vale para qualquer tela. É
+ * memorizado por requisição: sem isso, uma página que lesse o estado
+ * duas vezes contaria duas visitas.
+ *
+ * Falha em SILÊNCIO de propósito. Isto é instrumentação: se a gravação
+ * der errado, a aluna não pode ver um erro nem ficar sem a tela por
+ * causa de uma métrica.
+ */
+export const registrarVisita = cache(async (userId: string): Promise<void> => {
+  if (!userId) return
+  const supabase = createClient()
+  const agora = new Date().toISOString()
+  try {
+    // Incrementa sem corrida: duas abas abertas juntas somam duas, em
+    // vez de uma sobrescrever a outra.
+    const { error } = await supabase.rpc('nm_registrar_visita', {
+      p_fecha: todayISO(),
+      p_agora: agora,
+    })
+    if (error) throw error
+  } catch (err) {
+    captureException(err, { fn: 'nm.registrarVisita', userId })
+  }
+})
+
 /** Os números que alimentam os logros e a tela de progresso. */
 export const getNumeros = cache(async (userId: string): Promise<NumerosProtocolo> => {
   const [estado, registros, ejercicios] = await Promise.all([

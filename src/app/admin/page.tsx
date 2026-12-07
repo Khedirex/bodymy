@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getAdminOverview } from '@/lib/admin-queries'
+import { getAdminOverview, getFunilNeuroMiel } from '@/lib/admin-queries'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +19,7 @@ function emailDoPayload(p: Record<string, unknown> | null): string {
 }
 
 export default async function AdminOverview() {
-  const o = await getAdminOverview()
+  const [o, funil] = await Promise.all([getAdminOverview(), getFunilNeuroMiel()])
 
   const cards = [
     { label: 'Total de alumnas', valor: o.totalAlunas },
@@ -52,6 +52,72 @@ export default async function AdminOverview() {
             Completar ahora →
           </Link>
         </div>
+      )}
+
+      {/* O funil do produto que está à venda hoje. Antes disto, "entrou
+          e não fez nada" era indistinguível de "nunca entrou". */}
+      {funil.compraram > 0 && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="mb-3 text-sm font-semibold text-slate-700">
+            Neuro Miel — compras reales
+          </h2>
+
+          <div className="mb-4 grid grid-cols-3 gap-3 text-center">
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{funil.compraram}</p>
+              <p className="text-xs text-slate-500">compraron</p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{funil.entraram}</p>
+              <p className="text-xs text-slate-500">entraron</p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{funil.agiram}</p>
+              <p className="text-xs text-slate-500">hicieron algo</p>
+            </div>
+          </div>
+
+          <table className="w-full text-sm">
+            <thead className="text-left text-slate-500">
+              <tr>
+                <th className="py-1 font-medium">Alumna</th>
+                <th className="py-1 font-medium">Compró</th>
+                <th className="py-1 font-medium">Última visita</th>
+                <th className="py-1 font-medium">Día</th>
+                <th className="py-1 font-medium">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {funil.linhas.map((l) => (
+                <tr key={l.email ?? l.compraEm} className="border-t border-slate-100">
+                  <td className="py-1.5">
+                    <span className="block text-slate-800">{l.nome ?? '(sin nombre)'}</span>
+                    <span className="block text-xs text-slate-400">{l.email}</span>
+                  </td>
+                  <td className="py-1.5 text-slate-600">{fmt(l.compraEm)}</td>
+                  <td className="py-1.5 text-slate-600">
+                    {l.ultimaVisita ?? (l.diaDoProtocolo !== null ? '—' : 'nunca entró')}
+                  </td>
+                  <td className="py-1.5 text-slate-600">{l.diaDoProtocolo ?? '—'}</td>
+                  <td className="py-1.5">
+                    {l.acoes === 0 ? (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700">
+                        0
+                      </span>
+                    ) : (
+                      <span className="text-slate-800">{l.acoes}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <p className="mt-3 text-xs text-slate-400">
+            El registro de visitas empezó el 7/12. Antes de esa fecha “última
+            visita” aparece vacía aunque la alumna haya entrado.
+          </p>
+        </section>
       )}
 
       <div className="flex items-center justify-between">
