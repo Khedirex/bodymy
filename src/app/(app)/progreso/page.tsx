@@ -3,6 +3,7 @@ import { getProfile } from '@/lib/session'
 import {
   getEstadoNM,
   getNumeros,
+  getProgresoEjercicios,
   getRegistros,
   indiceClaridad,
   temAcessoNM,
@@ -12,6 +13,7 @@ import { NM_TOTAL_DIAS } from '@/lib/nm/protocolo'
 import { addDaysISO } from '@/lib/dates'
 import { PageHeader } from '@/components/nm/PageHeader'
 import { GraficoClaridad, type PontoClaridad } from '@/components/nm/GraficoClaridad'
+import { ProgresoEjercicios } from '@/components/nm/ProgresoEjercicios'
 import { SinAcceso } from '@/components/nm/SinAcceso'
 import {
   MedalIcon,
@@ -42,10 +44,11 @@ export default async function ProgresoPage() {
   if (!profile) redirect('/login')
   if (!(await temAcessoNM(profile.id))) return <SinAcceso />
 
-  const [estado, registros, numeros] = await Promise.all([
+  const [estado, registros, numeros, progresoEjercicios] = await Promise.all([
     getEstadoNM(profile.id),
     getRegistros(profile.id),
     getNumeros(profile.id),
+    getProgresoEjercicios(profile.id),
   ])
 
   // Uma coluna por dia do protocolo, do início até hoje — mesmo os dias em
@@ -123,6 +126,8 @@ export default async function ProgresoPage() {
             </div>
           ))}
         </section>
+
+        <ProgresoEjercicios progreso={progresoEjercicios} />
 
         <section>
           <div className="mb-3 flex items-baseline justify-between gap-3">

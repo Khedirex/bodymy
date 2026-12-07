@@ -313,6 +313,60 @@ export const getTarjetasPendientes = cache(async (userId: string): Promise<strin
   return (data ?? []).map((t) => t.tarjeta as string)
 })
 
+export interface ProgresoEjercicio {
+  slug: string
+  /** Nível atual na escada adaptativa. */
+  nivel: number
+  mejorPuntaje: number | null
+  sesiones: number
+  /** Pontuações em ordem cronológica, para a linha. */
+  historia: { fecha: string; puntaje: number }[]
+}
+
+/**
+ * O avanço por exercício interativo — só os que ela JÁ jogou.
+ *
+ * Mostrar o catálogo inteiro com zeros faria a tela parecer uma lista de
+ * dívidas no primeiro dia. Quem ainda não jogou não tem avanço a ver.
+ */
+export const getProgresoEjercicios = cache(
+  async (userId: string): Promise<ProgresoEjercicio[]> => {
+    const supabase = createClient()
+
+    const [{ data: niveles }, { data: logs }] = await Promise.all([
+      supabase
+        .from('nm_ejercicio_nivel')
+        .select('ejercicio, nivel, mejor_puntaje, sesiones')
+        .eq('user_id', userId),
+      supabase
+        .from('nm_ejercicio_log')
+        .select('ejercicio, fecha, puntaje')
+        .eq('user_id', userId)
+        .not('puntaje', 'is', null)
+        .order('fecha', { ascending: true }),
+    ])
+
+    const historia = new Map<string, { fecha: string; puntaje: number }[]>()
+    for (const l of logs ?? []) {
+      const slug = l.ejercicio as string
+      const arr = historia.get(slug) ?? []
+      arr.push({ fecha: l.fecha as string, puntaje: l.puntaje as number })
+      historia.set(slug, arr)
+    }
+
+    return (niveles ?? [])
+      .map((n) => ({
+        slug: n.ejercicio as string,
+        nivel: (n.nivel as number) ?? 1,
+        mejorPuntaje: (n.mejor_puntaje as number | null) ?? null,
+        sesiones: (n.sesiones as number) ?? 0,
+        historia: historia.get(n.ejercicio as string) ?? [],
+      }))
+      // Mais jogado primeiro: é onde ela tem mais a ver.
+      .sort((a, b) => b.sesiones - a.sesiones)
+  },
+)
+
 /** Os números que alimentam os logros e a tela de progresso. */
 export const getNumeros = cache(async (userId: string): Promise<NumerosProtocolo> => {
   const [estado, registros, ejercicios] = await Promise.all([
