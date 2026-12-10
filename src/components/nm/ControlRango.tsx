@@ -21,8 +21,9 @@ export function ControlRango({
   valor: number | null
   onChange: (v: number) => void
 }) {
+  const semResposta = valor === null
   const atual = valor ?? 50
-  const faixa = valor === null ? 'Sin registrar' : faixaDe(escala, atual)
+  const faixa = semResposta ? 'Sin registrar' : faixaDe(escala, atual)
 
   return (
     <div>
@@ -30,7 +31,11 @@ export function ControlRango({
         <label htmlFor={id} className="text-[15px] font-semibold text-ink-900">
           {label}
         </label>
-        <span className="text-[15px] font-bold text-honey-700">{faixa}</span>
+        <span
+          className={`text-[15px] font-bold ${semResposta ? 'text-ink-500' : 'text-honey-700'}`}
+        >
+          {faixa}
+        </span>
       </div>
       <input
         id={id}
@@ -41,9 +46,16 @@ export function ControlRango({
         value={atual}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-valuetext={faixa}
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-cream-200 accent-honey-500"
+        className={`h-2 w-full cursor-pointer appearance-none rounded-full bg-cream-200 ${
+          semResposta ? 'accent-ink-500' : 'accent-honey-500'
+        }`}
+        // Sem resposta, a barra fica TODA vazia. Com o preenchimento de
+        // 50% por baixo, o controle dizia "Sin registrar" e mostrava
+        // meio copo cheio — e a aluna seguia achando que já respondeu.
         style={{
-          background: `linear-gradient(to right, #E9A82A ${atual}%, #F5E6D3 ${atual}%)`,
+          background: semResposta
+            ? '#F5E6D3'
+            : `linear-gradient(to right, #E9A82A ${atual}%, #F5E6D3 ${atual}%)`,
         }}
       />
     </div>
