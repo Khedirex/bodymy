@@ -88,42 +88,31 @@ export interface EstadoFrasco {
 }
 
 /**
- * Garante a linha de nm_protocolo e devolve a data de início.
+ * A data de início do protocolo da aluna.
  *
- * A inserção é idempotente (ignoreDuplicates): se duas requisições da
- * mesma aluna chegarem juntas no primeiro acesso, a segunda não derruba
- * nem reinicia o protocolo da primeira.
+ * SÓ LÊ. Quem cria a linha é a rota do questionário de entrada
+ * (/api/nm/perfil), e é de propósito: a âncora define o dia 1, e o dia 1
+ * precisa ser o dia em que ela decidiu começar. Enquanto esta função
+ * também gravava, bastava o Next começar a renderizar uma página antes do
+ * portão do layout redirecionar para que o protocolo nascesse no primeiro
+ * acesso — e quem abandonasse o questionário e voltasse cinco dias depois
+ * cairia no dia 6.
+ *
+ * Sem linha, devolve hoje sem gravar: a tela precisa de um dia para
+ * desenhar, e o portão já garante que isto é transitório.
  */
 const inicioDoProtocolo = cache(async (userId: string): Promise<string> => {
   const supabase = createClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('nm_protocolo')
     .select('inicio_em')
     .eq('user_id', userId)
     .maybeSingle()
-
-  if (data?.inicio_em) return data.inicio_em as string
-
-  const hoy = todayISO()
-  const { error } = await supabase
-    .from('nm_protocolo')
-    .upsert({ user_id: userId, inicio_em: hoy }, { onConflict: 'user_id', ignoreDuplicates: true })
 
   if (error) {
     captureException(new Error(`[nm.inicioDoProtocolo] ${error.message}`), { userId })
-    // Mesmo sem conseguir gravar, a tela precisa de um dia: hoje é o
-    // palpite certo (dia 1) e a próxima visita tenta gravar de novo.
-    return hoy
   }
-
-  // Relê: se a linha já existia e o upsert ignorou, a data boa é a de lá.
-  const { data: depois } = await supabase
-    .from('nm_protocolo')
-    .select('inicio_em')
-    .eq('user_id', userId)
-    .maybeSingle()
-
-  return (depois?.inicio_em as string) ?? hoy
+  return (data?.inicio_em as string) ?? todayISO()
 })
 
 /** Todos os registros de seguimiento da aluna, do mais recente ao mais antigo. */

@@ -8,6 +8,7 @@ import {
   indiceClaridad,
   temAcessoNM,
 } from '@/lib/nm/estado'
+import { claridadBase, getPerfilNM } from '@/lib/nm/perfil'
 import { logrosDe } from '@/lib/nm/logros'
 import { NM_TOTAL_DIAS } from '@/lib/nm/protocolo'
 import { addDaysISO } from '@/lib/dates'
@@ -44,11 +45,12 @@ export default async function ProgresoPage() {
   if (!profile) redirect('/login')
   if (!(await temAcessoNM(profile.id))) return <SinAcceso />
 
-  const [estado, registros, numeros, progresoEjercicios] = await Promise.all([
+  const [estado, registros, numeros, progresoEjercicios, perfil] = await Promise.all([
     getEstadoNM(profile.id),
     getRegistros(profile.id),
     getNumeros(profile.id),
     getProgresoEjercicios(profile.id),
+    getPerfilNM(profile.id),
   ])
 
   // Uma coluna por dia do protocolo, do início até hoje — mesmo os dias em
@@ -60,6 +62,12 @@ export default async function ProgresoPage() {
     const r = porFecha.get(addDaysISO(estado.inicioEm, i))
     return { dia: i + 1, valor: r ? indiceClaridad(r) : null }
   })
+
+  // O día 0: a linha de base que ela deu no questionário de entrada, pela
+  // mesma média dos três controles. É o único ponto que existe ANTES de
+  // ela registrar nada, e é o que transforma "67" em "empezaste en 42".
+  const base = claridadBase(perfil)
+  if (base !== null) pontos.unshift({ dia: 0, valor: base })
 
   const logros = logrosDe(numeros)
   const conquistados = logros.filter((l) => l.conquistado).length
@@ -99,7 +107,11 @@ export default async function ProgresoPage() {
         <section className="card">
           <h2 className="text-[15px] font-semibold text-ink-700">Índice de claridad mental</h2>
           <div className="mt-1">
-            <GraficoClaridad pontos={pontos} totalDias={NM_TOTAL_DIAS} />
+            <GraficoClaridad
+              pontos={pontos}
+              totalDias={NM_TOTAL_DIAS}
+              diaInicial={base === null ? 1 : 0}
+            />
           </div>
         </section>
 

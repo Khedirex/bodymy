@@ -9,7 +9,7 @@
 // sobre o que ela já registrou — e vai rotulada como projeção. Desenhá-la
 // igual ao histórico faria uma conta parecer um fato.
 export interface PontoClaridad {
-  /** 1..21 — o dia do protocolo. */
+  /** 0..21 — o dia do protocolo. O 0 é a linha de base do questionário. */
   dia: number
   valor: number | null
 }
@@ -38,9 +38,16 @@ function tendencia(pontos: { dia: number; valor: number }[]): ((d: number) => nu
 export function GraficoClaridad({
   pontos,
   totalDias,
+  diaInicial = 1,
 }: {
   pontos: PontoClaridad[]
   totalDias: number
+  /**
+   * O dia em que o eixo começa: 0 quando ela respondeu a linha de base no
+   * questionário de entrada, 1 quando não. Sem isto o día 0 cairia fora
+   * da área desenhada, à esquerda da margem.
+   */
+  diaInicial?: number
 }) {
   const comValor = pontos
     .filter((p): p is { dia: number; valor: number } => p.valor !== null)
@@ -48,13 +55,16 @@ export function GraficoClaridad({
   if (comValor.length < 2) {
     return (
       <p className="py-10 text-center text-sm text-ink-500">
-        Registra tu seguimiento al menos dos días para ver tu curva.
+        {diaInicial === 0
+          ? 'Registra tu seguimiento de hoy para ver tu curva desde el día 0.'
+          : 'Registra tu seguimiento al menos dos días para ver tu curva.'}
       </p>
     )
   }
 
   const x = (dia: number) =>
-    PAD_X + ((dia - 1) / Math.max(1, totalDias - 1)) * (LARGURA - PAD_X * 2)
+    PAD_X +
+    ((dia - diaInicial) / Math.max(1, totalDias - diaInicial)) * (LARGURA - PAD_X * 2)
   const y = (v: number) => PAD_TOP + (1 - v / 100) * (ALTURA - PAD_TOP - PAD_BOTTOM)
 
   // Segmentos contínuos: cada corrida de dias com valor vira um <path>
@@ -103,7 +113,9 @@ export function GraficoClaridad({
           {delta > 0 ? '↑' : delta < 0 ? '↓' : '·'} {Math.abs(delta)} pts
         </p>
       </div>
-      <p className="mb-2 text-[12px] text-ink-500">desde que empezaste</p>
+      <p className="mb-2 text-[12px] text-ink-500">
+        {diaInicial === 0 ? 'desde tu día 0' : 'desde que empezaste'}
+      </p>
 
       <svg
         viewBox={`0 0 ${LARGURA} ${ALTURA}`}
@@ -173,7 +185,7 @@ export function GraficoClaridad({
       </svg>
 
       <div className="-mt-1 flex justify-between text-[11px] font-semibold text-ink-500">
-        <span>Día 1</span>
+        <span>Día {diaInicial}</span>
         <span className="text-honey-700">Hoy</span>
         <span>Día {totalDias}</span>
       </div>

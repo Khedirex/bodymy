@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { captureException } from '@/lib/observability'
-import { todayISO } from '@/lib/dates'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-// Fecha o onboarding e ancora o protocolo no dia de hoje.
+// Fecha o onboarding.
 //
-// A âncora nasce aqui, e não no primeiro acesso à Home, porque é este o
-// momento em que a aluna DECIDE começar: quem compra na sexta e só abre o
-// app na segunda começa no dia 1 da segunda, não no dia 4.
+// NÃO ancora o protocolo: a âncora nasce no questionário de entrada
+// (/api/nm/perfil), que é a última porta antes do app. Quem vê as boas-
+// vindas e abandona o questionário não pode ficar com um dia 1 contando
+// sozinho — ela voltaria no dia 6 de um protocolo que nunca começou.
 export async function POST() {
   const supabase = createClient()
   const {
@@ -24,16 +24,6 @@ export async function POST() {
       .update({ onboarding_completo: true })
       .eq('id', user.id)
     if (error) throw error
-
-    // ignoreDuplicates: reabrir o onboarding não reinicia o protocolo de
-    // quem já está no dia 12.
-    const { error: protoErr } = await supabase
-      .from('nm_protocolo')
-      .upsert(
-        { user_id: user.id, inicio_em: todayISO() },
-        { onConflict: 'user_id', ignoreDuplicates: true },
-      )
-    if (protoErr) throw protoErr
 
     return NextResponse.json({ ok: true })
   } catch (err) {

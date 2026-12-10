@@ -53,7 +53,7 @@ export function Onboarding({ nome }: { nome: string | null }) {
           return
         }
         analytics.onboardingCompleted()
-        router.replace('/')
+        router.replace('/perfil-inicial')
         router.refresh()
       } catch {
         setErro('Sin conexión. Intenta de nuevo.')
@@ -123,7 +123,7 @@ export function Onboarding({ nome }: { nome: string | null }) {
           disabled={pending}
           onClick={() => (ultimo ? finalizar() : setPasso((p) => p + 1))}
         >
-          {ultimo ? (pending ? 'Entrando…' : 'Empezar mi protocolo') : 'Continuar'}
+          {pending ? 'Un momento…' : 'Continuar'}
         </button>
         {!ultimo && (
           <button

@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { ControlRango } from './ControlRango'
+import { CONTROLES } from '@/lib/nm/controles'
 
 // =====================================================================
 // O formulário de seguimiento: ânimo, três controles e a nota.
@@ -19,28 +21,6 @@ const CARAS = [
   { valor: 5, emoji: '🤩', label: 'Genial' },
 ] as const
 
-// Cada controle tem o SEU vocabulário: "alta" serve para energia e não
-// para sono, e um "80%" solto não diz nada a quem está registrando como
-// dormiu. Cinco faixas de 20, da pior para a melhor.
-const CONTROLES = [
-  {
-    campo: 'energia',
-    label: 'Energía',
-    escala: ['Muy baja', 'Baja', 'Normal', 'Alta', 'Muy alta'],
-  },
-  {
-    campo: 'enfoque',
-    label: 'Enfoque',
-    escala: ['Disperso', 'Flojo', 'Normal', 'Bueno', 'Excelente'],
-  },
-  {
-    campo: 'sueno',
-    label: 'Calidad del sueño',
-    escala: ['Muy malo', 'Ligero', 'Normal', 'Profundo', 'Reparador'],
-  },
-] as const
-
-type Campo = (typeof CONTROLES)[number]['campo']
 
 export interface ValoresSeguimiento {
   animo: number | null
@@ -133,9 +113,9 @@ export function SeguimientoForm({ inicial }: { inicial: ValoresSeguimiento }) {
 
       <section className="space-y-5">
         {CONTROLES.map(({ campo, label, escala }) => (
-          <Control
+          <ControlRango
             key={campo}
-            campo={campo}
+            id={`control-${campo}`}
             label={label}
             escala={escala}
             valor={valores[campo]}
@@ -161,51 +141,3 @@ export function SeguimientoForm({ inicial }: { inicial: ValoresSeguimiento }) {
   )
 }
 
-function Control({
-  campo,
-  label,
-  escala,
-  valor,
-  onChange,
-}: {
-  campo: Campo
-  label: string
-  escala: readonly string[]
-  valor: number | null
-  onChange: (v: number) => void
-}) {
-  // Null vira 50 só no controle; o valor só é gravado quando ela mexe.
-  const atual = valor ?? 50
-  const id = `control-${campo}`
-
-  // 0–19 → 0, 20–39 → 1 … 100 → 4. O Math.min segura o 100 na última
-  // faixa, que senão cairia num índice que não existe.
-  const faixa = escala[Math.min(escala.length - 1, Math.floor((atual / 100) * escala.length))]
-
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[15px] font-semibold text-ink-900">
-          {label}
-        </label>
-        <span className="text-[15px] font-bold text-honey-700">
-          {valor === null ? 'Sin registrar' : faixa}
-        </span>
-      </div>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        value={atual}
-        onChange={(e) => onChange(Number(e.target.value))}
-        aria-valuetext={valor === null ? 'Sin registrar' : faixa}
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-cream-200 accent-honey-500"
-        style={{
-          background: `linear-gradient(to right, #E9A82A ${atual}%, #F5E6D3 ${atual}%)`,
-        }}
-      />
-    </div>
-  )
-}

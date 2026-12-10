@@ -56,8 +56,8 @@ function saudacao(): string {
 export default async function InicioPage() {
   const profile = await getProfile()
   if (!profile) redirect('/login')
-  if (!profile.onboarding_completo) redirect('/bem-vinda')
-
+  // Os portões de boas-vindas e questionário são do layout: valem para
+  // toda tela do app, não só para esta.
   if (!(await temAcessoNM(profile.id))) return <SinAcceso />
 
   const [estado, eventos] = await Promise.all([

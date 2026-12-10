@@ -66,6 +66,17 @@ export const LockIcon = (p: IconProps) => (
   </svg>
 )
 
+// Triângulo de atenção. Usado no aviso de segurança do questionário de
+// entrada — nada de vermelho: ali não houve erro nenhum, é só uma
+// conversa a ter com o médico.
+export const AlertIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M10.3 3.9 2.4 17.4a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+    <path d="M12 9v4" />
+    <path d="M12 17h.01" />
+  </svg>
+)
+
 export const CheckIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="M20 6 9 17l-5-5" />
