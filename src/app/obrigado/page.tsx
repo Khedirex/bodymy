@@ -22,22 +22,43 @@ export default async function ObrigadoPage({
   const slug = (Array.isArray(bruto) ? bruto[0] : bruto)?.trim().toLowerCase() || NM_PRODUCT_SLUG
 
   let produtoNome = 'Neuro Miel'
+  // Comparar slug com slug não basta: uma oferta por país é um produto
+  // próprio na Hotmart (a da Colômbia é 'neuro-miel-colombia'), ligado ao
+  // Neuro Miel por bundle. Com a comparação exata, a compradora de lá
+  // perderia o PDF e o link do módulo nesta página.
+  let ehNeuroMiel = slug === NM_PRODUCT_SLUG
+
   try {
     const admin = createAdminClient()
     // Sem filtro por `ativo`: o campo diz se está à venda, e aqui a compra
     // já aconteceu.
     const { data } = await admin
       .from('products')
-      .select('nome')
+      .select('id, nome')
       .eq('slug', slug)
       .limit(1)
       .maybeSingle()
     if (data?.nome) produtoNome = data.nome as string
+
+    if (!ehNeuroMiel && data?.id) {
+      const { data: nm } = await admin
+        .from('products')
+        .select('id')
+        .eq('slug', NM_PRODUCT_SLUG)
+        .maybeSingle()
+      if (nm) {
+        const { data: elo } = await admin
+          .from('product_bundles')
+          .select('bundle_product_id')
+          .eq('bundle_product_id', data.id)
+          .eq('included_product_id', nm.id)
+          .maybeSingle()
+        ehNeuroMiel = Boolean(elo)
+      }
+    }
   } catch {
     /* mantém o fallback */
   }
-
-  const ehNeuroMiel = slug === NM_PRODUCT_SLUG
 
   return (
     <ObrigadoView

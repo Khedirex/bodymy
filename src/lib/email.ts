@@ -1,6 +1,8 @@
 import 'server-only'
 import { Resend } from 'resend'
 import { serverEnv } from '@/lib/env'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { captureException } from '@/lib/observability'
 import { welcomeHtml, type GuiaEmail } from '@/lib/email-templates'
 import { env } from '@/lib/env'
 import { NM_PRODUCT_SLUG } from '@/lib/nm/estado'
@@ -131,12 +133,54 @@ export function dicaResend(status: number | undefined, message: string | undefin
   return null
 }
 
+/**
+ * O produto comprado dá acesso ao Neuro Miel?
+ *
+ * Não basta comparar o slug. Uma oferta por país é um produto PRÓPRIO na
+ * Hotmart (a da Colômbia é 'neuro-miel-colombia'), registrado como bundle
+ * que inclui o Neuro Miel. O acesso funciona porque a expansão de bundle
+ * cuida disso — mas o e-mail comparava slug com slug e caía nos bullets
+ * genéricos: a compradora recebia um texto que não descrevia o que ela
+ * acabara de comprar, e sem o PDF.
+ *
+ * Seguir a MESMA regra do acesso faz o e-mail valer para qualquer país
+ * novo sem tocar neste arquivo de novo.
+ */
+async function liberaNeuroMiel(produtoSlug: string | undefined): Promise<boolean> {
+  if (!produtoSlug) return false
+  if (produtoSlug === NM_PRODUCT_SLUG) return true
+
+  try {
+    const admin = createAdminClient()
+
+    const [{ data: nm }, { data: comprado }] = await Promise.all([
+      admin.from('products').select('id').eq('slug', NM_PRODUCT_SLUG).maybeSingle(),
+      admin.from('products').select('id').eq('slug', produtoSlug).maybeSingle(),
+    ])
+    if (!nm || !comprado) return false
+
+    const { data: elo } = await admin
+      .from('product_bundles')
+      .select('bundle_product_id')
+      .eq('bundle_product_id', comprado.id)
+      .eq('included_product_id', nm.id)
+      .maybeSingle()
+
+    return Boolean(elo)
+  } catch (err) {
+    // Falha de leitura não pode passar em silêncio: o sintoma seria um
+    // e-mail genérico, que é exatamente o bug que esta função conserta.
+    captureException(err, { fn: 'email.liberaNeuroMiel', produtoSlug })
+    return false
+  }
+}
+
 // Conteúdo do e-mail POR PRODUTO: o que ela encontra no app.
 //
 // Sem isto, quem comprava recebia bullets genéricos que não descreviam a
 // compra dela — o e-mail chegava e não parecia ser do produto certo.
-function guiaDoProduto(produtoSlug: string | undefined): GuiaEmail | undefined {
-  if (produtoSlug === NM_PRODUCT_SLUG) {
+async function guiaDoProduto(produtoSlug: string | undefined): Promise<GuiaEmail | undefined> {
+  if (await liberaNeuroMiel(produtoSlug)) {
     return {
       emoji: '\u{1F36F}',
       // O mesmo PDF que a Hotmart exige como "conteúdo do produto". Vale
@@ -165,7 +209,7 @@ export async function sendWelcomeEmail(params: {
 }): Promise<EnvioResultado> {
   const { to, nome, programaNome, magicLink, produtoSlug } = params
   const primeiroNome = (nome ?? '').split(' ')[0] || ''
-  const guia = guiaDoProduto(produtoSlug)
+  const guia = await guiaDoProduto(produtoSlug)
   return enviar({
     contexto: 'boas-vindas',
     to,
