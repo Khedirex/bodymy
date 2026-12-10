@@ -33,3 +33,6 @@ next-env.d.ts
 
 # sentry
 .sentryclirc
+
+# Claude Code — aprovações pessoais desta máquina
+.claude/settings.local.json
