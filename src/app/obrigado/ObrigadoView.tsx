@@ -136,15 +136,15 @@ export function ObrigadoView({
         {/* 1ª linha — o PDF, disponível na hora */}
           <StepCard numero={1} titulo="Tu guía práctica en PDF">
             <p className="mb-3 text-ink-700">
-              Descárgala ahora: el <strong>guía práctico resumido</strong> con los ejercicios ilustrados, paso
-              a paso, para tener a mano, imprimir o consultar sin internet.
+              Descárgala ahora: tu <strong>guía de acceso</strong> con el enlace de la app, cómo entrar la
+              primera vez y cómo dejarla en la pantalla de tu celular. Tenla a mano o imprímela.
             </p>
             <a
               href={guia.url}
               download={guia.arquivo}
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-honey-400 px-5 text-lg font-extrabold text-ink-900"
             >
-              <span aria-hidden>⬇️</span> Descargar el guía (PDF)
+              <span aria-hidden>⬇️</span> Descargar la guía (PDF)
             </a>
           </StepCard>
         </>
@@ -189,8 +189,8 @@ export function ObrigadoView({
           {/* 2ª linha — acessar o plano no app */}
           <StepCard numero={2} titulo="Accede a tu plan en el app">
             <p className="mb-3 text-ink-700">
-              <strong>Tu reto día a día lo sigues en el app</strong>: cada día te muestra tus{' '}
-              <strong>4 movimientos</strong> en orden, con dibujo y paso a paso, y guarda tu avance.{' '}
+              <strong>Tu protocolo día a día lo sigues en la app</strong>: cada día te muestra la receta de
+              miel y romero y tus <strong>4 ejercicios mentales</strong>, paso a paso, y guarda tu avance.{' '}
               {guia.ondeNoApp}
             </p>
             {botaoEntrar('Acceder a mi plan →')}
