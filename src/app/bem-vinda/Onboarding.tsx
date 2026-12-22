@@ -38,7 +38,7 @@ export function Onboarding({ nome }: { nome: string | null }) {
   const [passo, setPasso] = useState(0)
   const [pending, startTransition] = useTransition()
   const [erro, setErro] = useState<string | null>(null)
-  const primeiroNome = (nome ?? '').split(' ')[0] || 'Bienvenida'
+  const primeiroNome = (nome ?? '').split(' ')[0]
 
   const ultimo = passo === PASSOS.length
   const total = PASSOS.length + 1
@@ -78,8 +78,8 @@ export function Onboarding({ nome }: { nome: string | null }) {
 
       {passo === 0 && (
         <p className="mb-6 text-base text-ink-700">
-          Hola, <strong className="text-ink-900">{primeiroNome}</strong>. Esto es
-          lo que vas a hacer durante los próximos 21 días:
+          Hola{primeiroNome ? <>, <strong className="text-ink-900">{primeiroNome}</strong></> : ''}.
+          Esto es lo que vas a hacer durante los próximos 21 días:
         </p>
       )}
 

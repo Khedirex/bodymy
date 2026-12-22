@@ -52,7 +52,7 @@ export { CONTROLES as CONTROLES_BASE } from './controles'
 export const ALERTAS = [
   {
     campo: 'alergia',
-    label: 'Soy alérgica a la miel, al polen o al romero',
+    label: 'Tengo alergia a la miel, al polen o al romero',
     aviso: 'No tomes la miel. Habla con tu médico antes de empezar la receta.',
   },
   {

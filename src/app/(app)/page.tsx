@@ -65,7 +65,7 @@ export default async function InicioPage() {
     getEventos(profile.id, 3),
   ])
 
-  const primeiroNome = (profile.nome ?? '').split(' ')[0] || 'bienvenida'
+  const primeiroNome = (profile.nome ?? '').split(' ')[0]
   const aoVivo = eventos.some((e) => e.enVivo)
 
   // A chamada do card é a PRÓXIMA tarefa pendente de hoje, não uma frase
@@ -104,7 +104,7 @@ export default async function InicioPage() {
       <div>
         <p className="text-sm font-medium text-ink-700">{saudacao()}</p>
         <h1 className="font-serif text-3xl font-bold text-ink-900">
-          Hola, {primeiroNome} <span aria-hidden>🍯</span>
+          Hola{primeiroNome ? `, ${primeiroNome}` : ''} <span aria-hidden>🍯</span>
         </h1>
       </div>
 

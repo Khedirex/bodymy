@@ -177,7 +177,7 @@ export function ObrigadoView({
           <div className="rounded-3xl border-2 border-sun-300/60 bg-sun-300/10 p-5 text-center">
             <p className="font-bold text-ink-900">Ya casi está 🤍</p>
             <p className="mt-1 text-sm text-ink-700">
-              A veces la liberación tarda un poquito más. Quédate tranquila — tu acceso no se pierde. Ya
+              A veces la liberación tarda un poquito más. Con calma — tu acceso no se pierde. Ya
               puedes seguir los pasos de abajo; si el código no llega, solo escríbenos al final de la página.
             </p>
           </div>
